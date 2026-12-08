@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:insert="~{_menu :: head}">
+    <title>Импорт существ</title>
+</head>
+<body>
+<nav th:insert="~{_menu :: nav}"></nav>
+<div class="container">
+    <div th:insert="~{_menu :: flash}"></div>
+    <h2>Импорт существ</h2>
+    <div th:if="${success}" class="flash success" th:text="${success}"></div>
+    <div th:if="${error}" class="flash error" th:text="${error}"></div>
+
+    <div class="card">
+        <h3>Загрузка файла с существами</h3>
+        <p>Загрузите JSON-файл с массивом существ. Все существа из файла будут добавлены в одной транзакции — при любой ошибке ни одно не будет создано.</p>
+        <form th:action="@{/import}" method="post" enctype="multipart/form-data">
+            <div class="form-group">
+                <label for="file">JSON-файл</label>
+                <input type="file" id="file" name="file" accept=".json" required>
+            </div>
+            <button type="submit" class="btn btn-success">Импортировать</button>
+            <a class="btn" th:href="@{/}">Отмена</a>
+        </form>
+
+        <div class="example">
+            <strong>Пример JSON:</strong>
+            <pre>
+[
+  {
+    "name": "Кентавр",
+    "coordinates": {"x": 10, "y": 20},
+    "age": 25,
+    "attackLevel": 50,
+    "defenseLevel": 30.5,
+    "creatureType": "HUMAN",
+    "creatureLocationId": 1,
+    "ringId": 2
+  }
+]
+            </pre>
+        </div>
+    </div>
+</div>
+<script th:insert="~{_menu :: ws-client}"></script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:insert="~{_menu :: head}">
+    <title>История импорта</title>
+</head>
+<body>
+<nav th:insert="~{_menu :: nav}"></nav>
+<div class="container">
+    <div th:insert="~{_menu :: flash}"></div>
+    <h2>История импорта <span th:if="${isAdmin}" class="admin-badge">АДМИН</span></h2>
+    <div th:if="${#lists.isEmpty(history)}" class="empty">
+        История импорта пуста.
+    </div>
+    <table th:if="${!#lists.isEmpty(history)}">
+        <thead>
+        <tr>
+            <th>ID операции</th>
+            <th>Статус</th>
+            <th>Пользователь</th>
+            <th>Добавлено объектов</th>
+            <th>Файл</th>
+            <th>Дата</th>
+            <th th:if="${isAdmin}">Ошибка</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="record : ${history}">
+            <td th:text="${record.id}">1</td>
+            <td>
+                <span th:class="${record.status.toString() == 'SUCCESS'} ? 'status-success' : 'status-failed'"
+                      th:text="${record.status.toString() == 'SUCCESS'} ? 'Успешно' : 'Ошибка'">Успешно</span>
+            </td>
+            <td th:text="${record.user.username}">user</td>
+            <td th:if="${record.status.toString() == 'SUCCESS'}" th:text="${record.importedCount}">10</td>
+            <td th:if="${record.status.toString() != 'SUCCESS'}">—</td>
+            <td th:text="${record.filename}">file.json</td>
+            <td th:text="${#temporals.format(record.createdAt, 'dd.MM.yyyy HH:mm')}">01.01.2024 00:00</td>
+            <td th:if="${isAdmin}" th:text="${record.errorMessage}">—</td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+<script th:insert="~{_menu :: ws-client}"></script>
+</body>
+</html>
