@@ -15,6 +15,8 @@ public class BookCreatureDto {
 
     private Long id;
 
+    private Long version;
+
     @NotNull(message = "Имя не может быть null")
     @NotEmpty(message = "Имя не может быть пустым")
     private String name;
@@ -50,6 +52,14 @@ public class BookCreatureDto {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public Long getVersion() {
+        return version;
+    }
+
+    public void setVersion(Long version) {
+        this.version = version;
     }
 
     public String getName() {

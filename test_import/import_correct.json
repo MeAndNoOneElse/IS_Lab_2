@@ -1,0 +1,39 @@
+[
+  {
+    "name": "Кентавр",
+    "coordinates": {"x": 10, "y": 20},
+    "age": 25,
+    "attackLevel": 50,
+    "defenseLevel": 30.5,
+    "creatureType": "HUMAN",
+    "creatureLocationId": 1,
+    "ringId": 2
+  },
+  {
+    "name": "Эльфийская стражница",
+    "coordinates": {"x": 100, "y": 200},
+    "age": 150,
+    "attackLevel": 80,
+    "defenseLevel": 60.0,
+    "creatureType": "ELF",
+    "creatureLocationId": 3,
+    "ringId": null
+  },
+  {
+    "name": "Хоббит-путешественник",
+    "coordinates": {"x": 5, "y": 5},
+    "age": 33,
+    "attackLevel": 10,
+    "creatureType": "HOBBIT"
+  },
+  {
+    "name": "Голлум",
+    "coordinates": {"x": 1, "y": 1},
+    "age": 500,
+    "attackLevel": 5,
+    "defenseLevel": 1.0,
+    "creatureType": "GOLLUM",
+    "creatureLocationId": null,
+    "ringId": 1
+  }
+]

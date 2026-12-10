@@ -8,6 +8,7 @@ import java.time.LocalDate;
 public class BookCreatureListDto {
 
     private Long id;
+    private Long version;
     private String name;
     private CoordinatesDto coordinates;
     private LocalDate creationDate;
@@ -29,6 +30,14 @@ public class BookCreatureListDto {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public Long getVersion() {
+        return version;
+    }
+
+    public void setVersion(Long version) {
+        this.version = version;
     }
 
     public String getName() {

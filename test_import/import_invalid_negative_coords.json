@@ -1,0 +1,17 @@
+[
+  {
+    "name": "Существо с плохими координатами",
+    "coordinates": {"x": -5, "y": 20},
+    "age": 25,
+    "attackLevel": 50,
+    "defenseLevel": 30.5,
+    "creatureType": "HUMAN"
+  },
+  {
+    "name": "Еще одно существо с отрицательным Y",
+    "coordinates": {"x": 10, "y": 0},
+    "age": 30,
+    "attackLevel": 40,
+    "creatureType": "ELF"
+  }
+]

@@ -7,8 +7,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.orm.jpa.JpaDialect;
 import org.springframework.orm.jpa.JpaTransactionManager;
 import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
+import org.springframework.orm.jpa.vendor.EclipseLinkJpaDialect;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 
@@ -78,6 +80,7 @@ public class JpaConfig {
         props.put("eclipselink.target-database", "org.eclipse.persistence.platform.database.PostgreSQLPlatform");
         props.put("eclipselink.ddl-generation", "none");
         props.put("eclipselink.logging.level", "FINE");
+        props.put("eclipselink.cache.shared.default", "false");
         emf.setJpaPropertyMap(props);
 
         return emf;
@@ -87,11 +90,14 @@ public class JpaConfig {
      * Создаёт менеджер транзакций JPA. Связывает EntityManagerFactory с механизмом
      * транзакций Spring, чтобы аннотация {@code @Transactional} в сервисах открывала
      * и коммитила/откатывала транзакцию автоматически.
+     * Используется EclipseLinkJpaDialect, чтобы @Transactional(isolation = ...)
+     * корректно передавался в EclipseLink/PostgreSQL.
      */
     @Bean
     public PlatformTransactionManager transactionManager(EntityManagerFactory entityManagerFactory) {
         JpaTransactionManager txManager = new JpaTransactionManager();
         txManager.setEntityManagerFactory(entityManagerFactory);
+        txManager.setJpaDialect(new EclipseLinkJpaDialect());
         return txManager;
     }
 }

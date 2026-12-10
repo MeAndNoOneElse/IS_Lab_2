@@ -16,6 +16,7 @@ import com.itmo.lab2.repository.ImportHistoryRepository;
 import com.itmo.lab2.repository.MagicCityRepository;
 import com.itmo.lab2.repository.RingRepository;
 import com.itmo.lab2.repository.UserRepository;
+import com.itmo.lab2.exception.EntityNotFoundException;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -117,16 +118,18 @@ public class ImportService {
 
         if (dto.getCreatureLocationId() != null) {
             MagicCity city = magicCityRepository.findById(dto.getCreatureLocationId());
-            if (city != null) {
-                creature.setCreatureLocation(city);
+            if (city == null) {
+                throw new EntityNotFoundException("Город с id=" + dto.getCreatureLocationId() + " не найден");
             }
+            creature.setCreatureLocation(city);
         }
 
         if (dto.getRingId() != null) {
             Ring ring = ringRepository.findById(dto.getRingId());
-            if (ring != null) {
-                creature.setRing(ring);
+            if (ring == null) {
+                throw new EntityNotFoundException("Кольцо с id=" + dto.getRingId() + " не найдено");
             }
+            creature.setRing(ring);
         }
 
         creatureRepository.save(creature);
@@ -184,6 +187,17 @@ public class ImportService {
                     BookCreatureType.valueOf(dto.getCreatureType());
                 } catch (IllegalArgumentException e) {
                     errors.add(prefix + "недопустимый тип существа: " + dto.getCreatureType());
+                }
+            }
+            // Проверка существования связанных объектов (город и кольцо)
+            if (dto.getCreatureLocationId() != null) {
+                if (magicCityRepository.findById(dto.getCreatureLocationId()) == null) {
+                    errors.add(prefix + "город с id=" + dto.getCreatureLocationId() + " не найден");
+                }
+            }
+            if (dto.getRingId() != null) {
+                if (ringRepository.findById(dto.getRingId()) == null) {
+                    errors.add(prefix + "кольцо с id=" + dto.getRingId() + " не найдено");
                 }
             }
             if (dto.getDefenseLevel() != null && dto.getDefenseLevel() <= 0) {

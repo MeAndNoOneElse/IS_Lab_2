@@ -2,7 +2,9 @@ package com.itmo.lab2.repository;
 
 import com.itmo.lab2.entity.BookCreature;
 import com.itmo.lab2.entity.BookCreatureType;
+import com.itmo.lab2.exception.EntityNotFoundException;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
 import jakarta.persistence.criteria.CriteriaBuilder;
@@ -37,7 +39,13 @@ public class BookCreatureRepository extends BaseRepository<BookCreature, Long> {
 
     @Transactional
     public BookCreature save(BookCreature creature) {
-        return super.save(creature);
+        // merge сначала, чтобы получить managed копию сущности
+        BookCreature merged = em.merge(creature);
+        // Явная оптимистическая блокировка по версии: если версия в БД уже изменилась
+        // (другая транзакция обновила существо), эмитируется OptimisticLockException.
+        em.lock(merged, LockModeType.OPTIMISTIC);
+        em.flush(); // фиксируем изменения сразу, а не при коммите транзакции
+        return merged;
     }
 
     @Transactional
@@ -47,12 +55,14 @@ public class BookCreatureRepository extends BaseRepository<BookCreature, Long> {
 
     @Transactional
     public void deleteById(Long id) {
-        // Bulk delete без загрузки entière сущности — один DELETE-запрос вместо SELECT + DELETE.
-        CriteriaBuilder cb = em.getCriteriaBuilder();
-        CriteriaDelete<BookCreature> cd = cb.createCriteriaDelete(BookCreature.class);
-        Root<BookCreature> root = cd.from(BookCreature.class);
-        cd.where(cb.equal(root.get("id"), id));
-        em.createQuery(cd).executeUpdate();
+        // Загружаем с пессимистической блокировкой, чтобы только одна транзакция
+        // могла удалить существо за раз. Остальные получат LockAcquisitionException.
+        BookCreature creature = em.find(BookCreature.class, id, LockModeType.PESSIMISTIC_WRITE);
+        if (creature == null) {
+            throw new EntityNotFoundException("Существо с id=" + id + " не найдено");
+        }
+        em.remove(creature);
+        em.flush();
     }
 
     public boolean existsById(Long id) {
@@ -82,6 +92,7 @@ public class BookCreatureRepository extends BaseRepository<BookCreature, Long> {
         CriteriaBuilder cb = em.getCriteriaBuilder();
         CriteriaQuery<Long> cq = cb.createQuery(Long.class);
         Root<BookCreature> root = cq.from(BookCreature.class);
+        cq.select(cb.count(root));
 
         List<Predicate> predicates = new ArrayList<>();
         predicates.add(cb.equal(root.get("name"), name));

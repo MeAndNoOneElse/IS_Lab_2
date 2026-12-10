@@ -43,14 +43,6 @@ CREATE TABLE IF NOT EXISTS magic_city (
     CONSTRAINT magic_city_density_positive CHECK (population_density > 0)
 );
 
--- Индексы для ускорения фильтрации, сортировки и JOIN'ов на списке существ
-CREATE INDEX IF NOT EXISTS idx_book_creature_name ON book_creature(name);
-CREATE INDEX IF NOT EXISTS idx_book_creature_creature_type ON book_creature(creature_type);
-CREATE INDEX IF NOT EXISTS idx_book_creature_location ON book_creature(creature_location_id);
-CREATE INDEX IF NOT EXISTS idx_book_creature_ring ON book_creature(ring_id);
-CREATE INDEX IF NOT EXISTS idx_book_creature_attack_level ON book_creature(attack_level);
-CREATE INDEX IF NOT EXISTS idx_book_creature_age ON book_creature(age);
-
 -- Книжное существо (основная сущность)
 CREATE TABLE IF NOT EXISTS book_creature (
     id BIGINT PRIMARY KEY DEFAULT nextval('book_creature_seq'),
@@ -63,6 +55,7 @@ CREATE TABLE IF NOT EXISTS book_creature (
     attack_level INTEGER NOT NULL,
     defense_level FLOAT,
     ring_id BIGINT,
+    version BIGINT NOT NULL DEFAULT 0,
     CONSTRAINT book_creature_name_not_empty CHECK (length(trim(name)) > 0),
     CONSTRAINT book_creature_age_positive CHECK (age > 0),
     CONSTRAINT book_creature_creature_type_valid CHECK (creature_type IS NULL OR creature_type IN ('HOBBIT','ELF','HUMAN','GOLLUM')),
@@ -72,3 +65,11 @@ CREATE TABLE IF NOT EXISTS book_creature (
     CONSTRAINT fk_book_creature_location FOREIGN KEY (creature_location_id) REFERENCES magic_city(id) ON DELETE SET NULL,
     CONSTRAINT fk_book_creature_ring FOREIGN KEY (ring_id) REFERENCES ring(id) ON DELETE SET NULL
 );
+
+-- Индексы для ускорения фильтрации, сортировки и JOIN'ов на списке существ
+CREATE INDEX IF NOT EXISTS idx_book_creature_name ON book_creature(name);
+CREATE INDEX IF NOT EXISTS idx_book_creature_creature_type ON book_creature(creature_type);
+CREATE INDEX IF NOT EXISTS idx_book_creature_location ON book_creature(creature_location_id);
+CREATE INDEX IF NOT EXISTS idx_book_creature_ring ON book_creature(ring_id);
+CREATE INDEX IF NOT EXISTS idx_book_creature_attack_level ON book_creature(attack_level);
+CREATE INDEX IF NOT EXISTS idx_book_creature_age ON book_creature(age);

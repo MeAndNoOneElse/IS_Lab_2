@@ -2,6 +2,7 @@ package com.itmo.lab2.exception;
 
 import java.util.HashMap;
 import java.util.Map;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -53,6 +54,15 @@ public class AjaxExceptionHandler {
         return result;
     }
 
+    @ExceptionHandler(ConflictException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public Map<String, Object> handleConflict(ConflictException ex) {
+        Map<String, Object> result = new HashMap<>();
+        result.put("success", false);
+        result.put("message", ex.getMessage());
+        return result;
+    }
+
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Map<String, Object> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
@@ -64,7 +74,15 @@ public class AjaxExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
-    public Map<String, Object> handleGeneric(Exception ex) {
+    public Map<String, Object> handleGeneric(Exception ex, HttpServletResponse response) {
+        if (ConcurrencyFailures.isConflict(ex)) {
+            response.setStatus(HttpStatus.CONFLICT.value());
+            Map<String, Object> result = new HashMap<>();
+            result.put("success", false);
+            result.put("message",
+                    "Данные изменены конкурирующей операцией. Обновите страницу и повторите действие.");
+            return result;
+        }
         Map<String, Object> result = new HashMap<>();
         result.put("success", false);
         result.put("message", "Внутренняя ошибка: " + ex.getMessage());

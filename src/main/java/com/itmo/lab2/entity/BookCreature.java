@@ -11,6 +11,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotEmpty;
@@ -81,6 +82,10 @@ public class BookCreature {
     @JoinColumn(name = "ring_id")
     private Ring ring;
 
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version = 0L;
+
     public BookCreature() {
     }
 
@@ -104,6 +109,14 @@ public class BookCreature {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public Long getVersion() {
+        return version;
+    }
+
+    public void setVersion(Long version) {
+        this.version = version;
     }
 
     public String getName() {

@@ -1,6 +1,7 @@
 package com.itmo.lab2.exception;
 
 import com.itmo.lab2.dto.SpecialOpResultDto;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.ConstraintViolationException;
 import java.util.HashMap;
 import java.util.Map;
@@ -52,6 +53,13 @@ public class GlobalExceptionHandler {
         return "error";
     }
 
+    @ExceptionHandler(ConflictException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public String handleConflict(ConflictException ex, Model model) {
+        model.addAttribute("errorMessage", ex.getMessage());
+        return "error";
+    }
+
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public String handleTypeMismatch(MethodArgumentTypeMismatchException ex, Model model) {
         model.addAttribute("errorMessage", "Некорректный тип параметра: " + ex.getName());
@@ -59,7 +67,13 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(Exception.class)
-    public String handleGeneric(Exception ex, Model model) {
+    public String handleGeneric(Exception ex, Model model, HttpServletResponse response) {
+        if (ConcurrencyFailures.isConflict(ex)) {
+            response.setStatus(HttpStatus.CONFLICT.value());
+            model.addAttribute("errorMessage",
+                    "Данные изменены конкурирующей операцией. Обновите страницу и повторите действие.");
+            return "error";
+        }
         model.addAttribute("errorMessage", "Внутренняя ошибка: " + ex.getMessage());
         return "error";
     }

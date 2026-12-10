@@ -1,0 +1,26 @@
+[
+  {
+    "name": "Лесной эльф",
+    "age": 120,
+    "attackLevel": 45,
+    "defenseLevel": 25.0,
+    "creatureType": "ELF",
+    "coordinates": { "x": 15, "y": 30 }
+  },
+  {
+    "name": "Горный хоббит",
+    "age": 45,
+    "attackLevel": 8,
+    "defenseLevel": 12.5,
+    "creatureType": "HOBBIT",
+    "coordinates": { "x": 8, "y": 12 }
+  },
+  {
+    "name": "Пещерный голлум",
+    "age": 480,
+    "attackLevel": 3,
+    "defenseLevel": 5.0,
+    "creatureType": "GOLLUM",
+    "coordinates": { "x": 2, "y": 3 }
+  }
+]

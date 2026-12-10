@@ -1,0 +1,18 @@
+[
+  {
+    "name": "Водяной хоббит",
+    "age": 37,
+    "attackLevel": 5,
+    "defenseLevel": 8.0,
+    "creatureType": "HOBBIT",
+    "coordinates": { "x": 1, "y": 200 }
+  },
+  {
+    "name": "Неизвестный странник",
+    "age": 28,
+    "attackLevel": 25,
+    "defenseLevel": null,
+    "creatureType": null,
+    "coordinates": { "x": 100, "y": 100 }
+  }
+]

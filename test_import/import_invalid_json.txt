@@ -1,0 +1,8 @@
+{
+  "name": "Существо",
+  "coordinates": {"x": 10, "y": 20},
+  "age": 25,
+  "attackLevel": 50,
+  "creatureType": "HUMAN"
+  // не закрытая скобка и комментарий — невалидный JSON
+  "missing_closing_brace": true

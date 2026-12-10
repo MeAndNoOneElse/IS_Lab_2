@@ -205,6 +205,7 @@ public class BookCreatureController {
         BookCreatureListDto dto = creatureService.findById(id);
         BookCreatureDto form = new BookCreatureDto();
         form.setId(dto.getId());
+        form.setVersion(dto.getVersion());
         form.setName(dto.getName());
         form.setAge(dto.getAge());
         form.setAttackLevel(dto.getAttackLevel());

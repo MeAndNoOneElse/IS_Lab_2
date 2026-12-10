@@ -337,6 +337,11 @@
         </hashTree>
 
         <!-- === БЛОК 5: КОНФЛИКТ ПАРАЛЛЕЛЬНОГО ОБНОВЛЕНИЯ === -->
+        <SynchronizingTimer guiclass="SynchronizerGui" testclass="SynchronizingTimer" testname="Синхронизация 4 пользователей перед обновлением" enabled="true">
+          <stringProp name="SynchronizingTimer.NUM_THREADS">4</stringProp>
+          <stringProp name="SynchronizingTimer.TIME_OUT">10000</stringProp>
+        </SynchronizingTimer>
+        <hashTree/>
         <TransactionController guiclass="TransactionControllerGui" testclass="TransactionController" testname="05. Конфликт: параллельное обновление одного существа (id=17)" enabled="true">
           <boolProp name="TransactionController.include_timers">false</boolProp>
           <boolProp name="TransactionController.parent">true</boolProp>
@@ -418,6 +423,11 @@
         </hashTree>
 
         <!-- === БЛОК 6: КОНФЛИКТ ПАРАЛЛЕЛЬНОГО УДАЛЕНИЯ === -->
+        <SynchronizingTimer guiclass="SynchronizerGui" testclass="SynchronizingTimer" testname="Синхронизация 4 пользователей перед удалением" enabled="true">
+          <stringProp name="SynchronizingTimer.NUM_THREADS">4</stringProp>
+          <stringProp name="SynchronizingTimer.TIME_OUT">10000</stringProp>
+        </SynchronizingTimer>
+        <hashTree/>
         <TransactionController guiclass="TransactionControllerGui" testclass="TransactionController" testname="06. Конфликт: параллельное удаление одного существа (id=10)" enabled="true">
           <boolProp name="TransactionController.include_timers">false</boolProp>
           <boolProp name="TransactionController.parent">true</boolProp>
@@ -468,6 +478,11 @@
         </hashTree>
 
         <!-- === БЛОК 7: КОНФЛИКТ УНИКАЛЬНОСТИ ИМЕНИ === -->
+        <SynchronizingTimer guiclass="SynchronizerGui" testclass="SynchronizingTimer" testname="Синхронизация 4 пользователей перед созданием с одинаковым именем" enabled="true">
+          <stringProp name="SynchronizingTimer.NUM_THREADS">4</stringProp>
+          <stringProp name="SynchronizingTimer.TIME_OUT">10000</stringProp>
+        </SynchronizingTimer>
+        <hashTree/>
         <TransactionController guiclass="TransactionControllerGui" testclass="TransactionController" testname="07. Конфликт уникальности: параллельное создание с одинаковым именем" enabled="true">
           <boolProp name="TransactionController.include_timers">false</boolProp>
           <boolProp name="TransactionController.parent">true</boolProp>

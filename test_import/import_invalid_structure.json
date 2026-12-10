@@ -1,0 +1,28 @@
+[
+  {
+    "name": "Существо без координат",
+    "age": 25,
+    "attackLevel": 50,
+    "creatureType": "HUMAN"
+  },
+  {
+    "coordinates": {"x": 10, "y": 20},
+    "age": 25,
+    "attackLevel": 50,
+    "creatureType": "HUMAN"
+  },
+  {
+    "name": "Существо со строками вместо чисел",
+    "coordinates": {"x": "abc", "y": "def"},
+    "age": "двадцать пять",
+    "attackLevel": "пятьдесят",
+    "creatureType": "HUMAN"
+  },
+  {
+    "name": 12345,
+    "coordinates": {"x": 10, "y": 20},
+    "age": 25,
+    "attackLevel": 50,
+    "creatureType": "HUMAN"
+  }
+]

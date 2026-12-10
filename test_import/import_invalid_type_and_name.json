@@ -1,0 +1,30 @@
+[
+  {
+    "name": "",
+    "coordinates": {"x": 10, "y": 20},
+    "age": 25,
+    "attackLevel": 50,
+    "creatureType": "DRAGON"
+  },
+  {
+    "name": "Существо с неверным типом",
+    "coordinates": {"x": 10, "y": 20},
+    "age": 25,
+    "attackLevel": 50,
+    "creatureType": "UNKNOWN_TYPE"
+  },
+  {
+    "name": "Существо с отрицательным возрастом",
+    "coordinates": {"x": 10, "y": 20},
+    "age": -5,
+    "attackLevel": 50,
+    "creatureType": "HUMAN"
+  },
+  {
+    "name": "Существо с нулевой атакой",
+    "coordinates": {"x": 10, "y": 20},
+    "age": 25,
+    "attackLevel": 0,
+    "creatureType": "HOBBIT"
+  }
+]

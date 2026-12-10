@@ -47,6 +47,7 @@ public interface BookCreatureMapper {
     @Mapping(target = "creatureLocation", ignore = true) // заполняется отдельно в сервисе
     @Mapping(target = "ring", ignore = true) // заполняется отдельно в сервисе
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "version", ignore = true) // версия управляется БД (@Version), не из формы
     BookCreature toEntity(BookCreatureDto dto);
 
     /**

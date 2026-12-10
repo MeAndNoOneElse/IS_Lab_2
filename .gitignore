@@ -1,0 +1,21 @@
+# Compiled output
+.gradle/
+build/
+
+# IDE
+.idea/
+*.iml
+node_modules
+# Logs
+*.log
+server.log
+nul
+
+# Local secrets / environment (содержит реальный пароль БД — не коммитить)
+.env
+.tmp/
+build.gradle
+gradle.properties
+gradlew
+gradlew.bat
+settings.gradle
