@@ -1,0 +1,164 @@
+@startuml
+' Лабораторная работа №1 (Information Systems). Диаграмма классов (сущности + DTO + сервисы + репозитории + контроллеры)
+' Работа требует PlantUML для рендеринга: http://plantuml.com/
+
+skinparam monochrome true
+skinparam classAttributeIconSize 0
+
+package "entities" <<rectangle>> {
+    class BookCreature {
+        - Long id
+        - String name
+        - Coordinates coordinates
+        - LocalDate creationDate
+        - Integer age
+        - BookCreatureType creatureType
+        - MagicCity creatureLocation
+        - Integer attackLevel
+        - Float defenseLevel
+        - Ring ring
+        + getId/setId
+        + getName/setName
+        + getCoordinates/setCoordinates
+        + getCreationDate/setCreationDate
+        + getAge/setAge
+        + getCreatureType/setCreatureType
+        + getCreatureLocation/setCreatureLocation
+        + getAttackLevel/setAttackLevel
+        + getDefenseLevel/setDefenseLevel
+        + getRing/setRing
+    }
+
+    class Coordinates {
+        - Long id
+        - Long x
+        - Long y
+        - BookCreature bookCreature
+    }
+
+    class MagicCity {
+        - Long id
+        - String name
+        - Float area
+        - Long population
+        - Date establishmentDate
+        - BookCreatureType governor
+        - Boolean capital
+        - Double populationDensity
+    }
+
+    class Ring {
+        - Long id
+        - String name
+        - Long power
+    }
+
+    enum BookCreatureType {
+        HOBBIT
+        ELF
+        HUMAN
+        GOLLUM
+    }
+}
+
+package "dto" <<rectangle>> {
+    class BookCreatureDto
+    class BookCreatureListDto
+    class CoordinatesDto
+    class MagicCityDto
+    class RingDto
+    class BookCreatureTypeDto
+    class SpecialOpResultDto
+}
+
+package "repository" <<rectangle>> {
+    class BaseRepository << (T, ID) >> {
+        + findById(ID)
+        + findAll()
+        + save(T)
+        + delete(T)
+    }
+    class BookCreatureRepository {
+        + save(BookCreature)
+        + delete(BookCreature)
+        + findPaged(page, size, sortColumn, sortDir, filterColumn, filterValue)
+        + count(filterColumn, filterValue)
+        + existsReferencedByOthers(Long)
+    }
+    class MagicCityRepository
+    class RingRepository
+    class CoordinatesRepository
+}
+
+package "service" <<rectangle>> {
+    class BookCreatureService {
+        + findPaged(...)
+        + count(...)
+        + findById(Long)
+        + create(BookCreatureDto)
+        + update(Long, BookCreatureDto)
+        + delete(Long)
+    }
+    class MagicCityService
+    class RingService
+    class SpecialOperationsService {
+        + sumAttackLevel()
+        + findByNameSubstring(String)
+        + uniqueAttackLevels()
+        + swapRings(Long, Long)
+        + destroyElfCities()
+    }
+}
+
+package "controller" <<rectangle>> {
+    class BookCreatureController
+    class MagicCityController
+    class RingController
+    class SpecialOperationsController
+    class MenuController
+}
+
+package "exception" <<rectangle>> {
+    class EntityNotFoundException <<RuntimeException>>
+    class ReferencedEntityException <<RuntimeException>>
+    class GlobalExceptionHandler << (E) ControllerAdvice >>
+}
+
+package "websocket" <<rectangle>> {
+    class ChangeBroadcaster
+    class WebSocketConfig
+}
+
+BookCreature "1" *-- "1" Coordinates : coordinates
+BookCreature "1" o-- "0..1" MagicCity : creatureLocation
+BookCreature "1" o-- "0..1" Ring : ring
+BookCreature ..> BookCreatureType : creatureType
+MagicCity ..> BookCreatureType : governor
+
+BaseRepository <|-- BookCreatureRepository
+BaseRepository <|-- MagicCityRepository
+BaseRepository <|-- RingRepository
+BaseRepository <|-- CoordinatesRepository
+
+BookCreatureService ..> BookCreatureRepository : uses
+BookCreatureService ..> CoordinatesRepository : uses
+BookCreatureService ..> MagicCityRepository : uses
+BookCreatureService ..> RingRepository : uses
+BookCreatureService ..> ChangeBroadcaster : broadcasts
+
+MagicCityService ..> MagicCityRepository
+RingService ..> RingRepository
+SpecialOperationsService ..> BookCreatureRepository
+
+BookCreatureController ..> BookCreatureService
+BookCreatureController ..> MagicCityService
+BookCreatureController ..> RingService
+MagicCityController ..> MagicCityService
+RingController ..> RingService
+SpecialOperationsController ..> SpecialOperationsService
+MenuController ..> BookCreatureController : navigation
+
+GlobalExceptionHandler ..> EntityNotFoundException
+GlobalExceptionHandler ..> ReferencedEntityException
+
+@enduml

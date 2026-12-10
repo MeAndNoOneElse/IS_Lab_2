@@ -337,16 +337,16 @@
         </hashTree>
 
         <!-- === БЛОК 5: КОНФЛИКТ ПАРАЛЛЕЛЬНОГО ОБНОВЛЕНИЯ === -->
-        <SynchronizingTimer guiclass="SynchronizerGui" testclass="SynchronizingTimer" testname="Синхронизация 4 пользователей перед обновлением" enabled="true">
-          <stringProp name="SynchronizingTimer.NUM_THREADS">4</stringProp>
-          <stringProp name="SynchronizingTimer.TIME_OUT">10000</stringProp>
-        </SynchronizingTimer>
-        <hashTree/>
-        <TransactionController guiclass="TransactionControllerGui" testclass="TransactionController" testname="05. Конфликт: параллельное обновление одного существа (id=17)" enabled="true">
+<TransactionController guiclass="TransactionControllerGui" testclass="TransactionController" testname="05. Конфликт: параллельное обновление одного существа (id=17)" enabled="true">
           <boolProp name="TransactionController.include_timers">false</boolProp>
           <boolProp name="TransactionController.parent">true</boolProp>
         </TransactionController>
         <hashTree>
+          <SyncTimer guiclass="TestBeanGUI" testclass="org.apache.jmeter.timers.SyncTimer" testname="Барьер 05: обновление" enabled="true">
+            <intProp name="groupSize">4</intProp>
+            <longProp name="timeoutInMs">30000</longProp>
+          </SyncTimer>
+          <hashTree/>
           <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="POST /bookcreatures/17/edit (параллельное обновление)" enabled="true">
             <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="Параметры" enabled="true">
               <collectionProp name="Arguments.arguments">
@@ -423,16 +423,16 @@
         </hashTree>
 
         <!-- === БЛОК 6: КОНФЛИКТ ПАРАЛЛЕЛЬНОГО УДАЛЕНИЯ === -->
-        <SynchronizingTimer guiclass="SynchronizerGui" testclass="SynchronizingTimer" testname="Синхронизация 4 пользователей перед удалением" enabled="true">
-          <stringProp name="SynchronizingTimer.NUM_THREADS">4</stringProp>
-          <stringProp name="SynchronizingTimer.TIME_OUT">10000</stringProp>
-        </SynchronizingTimer>
-        <hashTree/>
-        <TransactionController guiclass="TransactionControllerGui" testclass="TransactionController" testname="06. Конфликт: параллельное удаление одного существа (id=10)" enabled="true">
+<TransactionController guiclass="TransactionControllerGui" testclass="TransactionController" testname="06. Конфликт: параллельное удаление одного существа (id=10)" enabled="true">
           <boolProp name="TransactionController.include_timers">false</boolProp>
           <boolProp name="TransactionController.parent">true</boolProp>
         </TransactionController>
         <hashTree>
+          <SyncTimer guiclass="TestBeanGUI" testclass="org.apache.jmeter.timers.SyncTimer" testname="Барьер 06: удаление" enabled="true">
+            <intProp name="groupSize">4</intProp>
+            <longProp name="timeoutInMs">30000</longProp>
+          </SyncTimer>
+          <hashTree/>
           <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="POST /bookcreatures/10/delete (параллельное удаление)" enabled="true">
             <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="Параметры" enabled="true">
               <collectionProp name="Arguments.arguments"/>
@@ -478,16 +478,16 @@
         </hashTree>
 
         <!-- === БЛОК 7: КОНФЛИКТ УНИКАЛЬНОСТИ ИМЕНИ === -->
-        <SynchronizingTimer guiclass="SynchronizerGui" testclass="SynchronizingTimer" testname="Синхронизация 4 пользователей перед созданием с одинаковым именем" enabled="true">
-          <stringProp name="SynchronizingTimer.NUM_THREADS">4</stringProp>
-          <stringProp name="SynchronizingTimer.TIME_OUT">10000</stringProp>
-        </SynchronizingTimer>
-        <hashTree/>
-        <TransactionController guiclass="TransactionControllerGui" testclass="TransactionController" testname="07. Конфликт уникальности: параллельное создание с одинаковым именем" enabled="true">
+<TransactionController guiclass="TransactionControllerGui" testclass="TransactionController" testname="07. Конфликт уникальности: параллельное создание с одинаковым именем" enabled="true">
           <boolProp name="TransactionController.include_timers">false</boolProp>
           <boolProp name="TransactionController.parent">true</boolProp>
         </TransactionController>
         <hashTree>
+          <SyncTimer guiclass="TestBeanGUI" testclass="org.apache.jmeter.timers.SyncTimer" testname="Барьер 07: создание" enabled="true">
+            <intProp name="groupSize">4</intProp>
+            <longProp name="timeoutInMs">30000</longProp>
+          </SyncTimer>
+          <hashTree/>
           <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="POST /bookcreatures/new (одинаковое имя conflictName)" enabled="true">
             <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="Параметры" enabled="true">
               <collectionProp name="Arguments.arguments">

@@ -1,0 +1,86 @@
+@startuml
+' Диаграмма пакетов модуля lab_2
+skinparam monochrome true
+skinparam packageStyle rectangle
+
+package "com.itmo.lab2" {
+    package config <<rectangle>> {
+        [Lab2Application]
+        [JpaConfig]
+        [WebMvcConfig]
+        [WebSocketConfig]
+    }
+    package entity <<rectangle>> {
+        [BookCreature]
+        [Coordinates]
+        [MagicCity]
+        [Ring]
+        [BookCreatureType]
+    }
+    package dto <<rectangle>> {
+        [BookCreatureDto]
+        [BookCreatureListDto]
+        [CoordinatesDto]
+        [MagicCityDto]
+        [RingDto]
+        [BookCreatureTypeDto]
+        [SpecialOpResultDto]
+    }
+    package repository <<rectangle>> {
+        [BaseRepository]
+        [BookCreatureRepository]
+        [MagicCityRepository]
+        [RingRepository]
+        [CoordinatesRepository]
+    }
+    package service <<rectangle>> {
+        [BookCreatureService]
+        [MagicCityService]
+        [RingService]
+        [SpecialOperationsService]
+    }
+    package controller <<rectangle>> {
+        [BookCreatureController]
+        [MagicCityController]
+        [RingController]
+        [SpecialOperationsController]
+        [MenuController]
+    }
+    package exception <<rectangle>> {
+        [EntityNotFoundException]
+        [ReferencedEntityException]
+        [GlobalExceptionHandler]
+    }
+    package websocket <<rectangle>> {
+        [ChangeBroadcaster]
+    }
+}
+
+package "resources" <<rectangle>> {
+    [application.properties]
+    [META-INF/persistence.xml]
+    [db/init_schema.sql]
+    [db/functions.sql]
+    [templates/*.html]
+}
+
+package test <<rectangle>> {
+    [BookCreatureServiceTest]
+    [MagicCityServiceTest]
+    [RingServiceTest]
+    [BookCreatureControllerTest]
+}
+
+' Зависимости пакетов (уровни)
+config ..> entity : JPA-конфигурация
+entity ..> dto : маппинг
+repository ..> entity : CRUD (EclipseLink)
+service ..> repository
+service ..> dto
+service ..> websocket : broadcast
+controller ..> service
+controller ..> dto
+test ..> service
+test ..> controller
+
+@enduml

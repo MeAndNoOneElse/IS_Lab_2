@@ -9,7 +9,7 @@
 ### Формат импорта
 Использован формат **JSON**. Файл представляет собой массив объектов, каждый объект содержит все поля существа, включая вложенные (координаты, город, кольцо) в той же записи.
 
-Пример входного файла (`import_correct.json`):
+Пример входного файла (`test_import/import_correct.json`):
 ```json
 [
   {
@@ -149,7 +149,7 @@ if (!creature.getName().equals(dto.getName()) && creatureRepository.existsByName
 ## 5. JMeter-тестирование изоляции транзакций
 
 ### Тестовый план
-`jmeter_test_plan.jmx` — 4 параллельных потока (пользователи: admin, testuser123, testuser456, user), 1 итерация, разгон 1 секунда.
+`jmeter_exp/jmeter_test_plan.jmx` — 4 параллельных потока (пользователи: admin, testuser123, testuser456, user), 1 итерация, разгон 1 секунда.
 
 ### Транзакции (8 шт.)
 | № | Транзакция | Описание |
@@ -218,6 +218,6 @@ curl -s -H "Content-Type: application/json" -d '{"username":"admin","password":"
 | `JwtUtil` | Исправлен баг с `Decoders.BASE64.decode` — заменено на `getBytes(StandardCharsets.UTF_8)` |
 | `WebSocketConfig` | Разрешённый источник WebSocket привязан к `server.port` вместо жёсткого `localhost:8080` |
 | `_menu.html` | Убрана ссылка на несуществующий `static/css/style.css`, добавлена favicon |
-| `jmeter_test_plan.jmx` | Новый JMeter-тестовый план (8 транзакций, 4 пользователя, конфликты) |
+| `jmeter_exp/jmeter_test_plan.jmx` | Новый JMeter-тестовый план (8 транзакций, 4 пользователя, конфликты) |
 | `db/migration_add_lab2_entities.sql` | Инкрементальный скрипт миграции для существующей БД Lab 1 |
-| `JMETER_TEST_REPORT.md` | Подробный отчёт по тестированию JMeter |
+| `jmeter_exp/JMETER_TEST_REPORT.md` | Подробный отчёт по тестированию JMeter |
