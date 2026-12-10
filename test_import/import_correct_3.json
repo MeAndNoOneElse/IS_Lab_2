@@ -1,7 +1,7 @@
 [
   {
     "name": "Человек-воин",
-    "age": 30,
+    "age": 3220,
     "attackLevel": 70,
     "defenseLevel": 40.0,
     "creatureType": "HUMAN",
@@ -9,7 +9,7 @@
   },
   {
     "name": "Темный эльф",
-    "age": 200,
+    "age": 2002,
     "attackLevel": 60,
     "defenseLevel": 35.0,
     "creatureType": "ELF",
