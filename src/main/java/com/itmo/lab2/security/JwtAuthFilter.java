@@ -42,8 +42,20 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             return;
         }
 
-        jwt = authHeader.substring(7);
-        userEmail = jwtUtil.extractUsername(jwt);
+        jwt = authHeader.substring(7).trim();
+        // Пустой/сбитый токен (например, после неудачного логина клиент не должен
+        // ронять запрос 500-й ошибкой в фильтре) — просто пропускаем без аутентификации.
+        if (jwt.isEmpty()) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+        try {
+            userEmail = jwtUtil.extractUsername(jwt);
+        } catch (RuntimeException e) {
+            // Некорректный или просроченный токен — запрос далее пройдёт как неаутентифицированный.
+            filterChain.doFilter(request, response);
+            return;
+        }
 
         if (userEmail != null && SecurityContextHolder.getContext().getAuthentication() == null) {
             Optional<User> userOptional = userRepository.findByUsername(userEmail);

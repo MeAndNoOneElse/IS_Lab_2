@@ -2,13 +2,11 @@ package com.itmo.lab2.repository;
 
 import com.itmo.lab2.entity.BookCreature;
 import com.itmo.lab2.entity.BookCreatureType;
-import com.itmo.lab2.exception.EntityNotFoundException;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
 import jakarta.persistence.criteria.CriteriaBuilder;
-import jakarta.persistence.criteria.CriteriaDelete;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Expression;
@@ -41,9 +39,13 @@ public class BookCreatureRepository extends BaseRepository<BookCreature, Long> {
     public BookCreature save(BookCreature creature) {
         // merge сначала, чтобы получить managed копию сущности
         BookCreature merged = em.merge(creature);
-        // Явная оптимистическая блокировка по версии: если версия в БД уже изменилась
-        // (другая транзакция обновила существо), эмитируется OptimisticLockException.
-        em.lock(merged, LockModeType.OPTIMISTIC);
+        // Явная оптимистическая блокировка по версии для СУЩЕСТВУЮЩИХ строк: если версия
+        // в БД уже изменилась (другая транзакция обновила существо), при flush получаем
+        // 0 затронутых строк → jakarta.persistence.OptimisticLockException → 409.
+        // Для новых строк (INSERT) проверка версии не нужна — версия только создаётся.
+        if (merged.getId() != null) {
+            em.lock(merged, LockModeType.OPTIMISTIC);
+        }
         em.flush(); // фиксируем изменения сразу, а не при коммите транзакции
         return merged;
     }
@@ -53,16 +55,15 @@ public class BookCreatureRepository extends BaseRepository<BookCreature, Long> {
         super.delete(creature);
     }
 
-    @Transactional
-    public void deleteById(Long id) {
-        // Загружаем с пессимистической блокировкой, чтобы только одна транзакция
-        // могла удалить существо за раз. Остальные получат LockAcquisitionException.
-        BookCreature creature = em.find(BookCreature.class, id, LockModeType.PESSIMISTIC_WRITE);
-        if (creature == null) {
-            throw new EntityNotFoundException("Существо с id=" + id + " не найдено");
-        }
-        em.remove(creature);
-        em.flush();
+    /**
+     * Блокирующее чтение существа по ID ({@code SELECT ... FOR UPDATE}, пессимистическая
+     * блокировка строки). Используется сервисным слоем в update/delete: параллельные
+     * транзакции, обновляющие или удаляющие эту же строку, выстраиваются в очередь на
+     * строковой блокировке БД (работает и между экземплярами приложения), а после коммита
+     * первой транзакции получают ошибку сериализации (SQLState 40001) → 409 Conflict.
+     */
+    public BookCreature findByIdForUpdate(Long id) {
+        return em.find(BookCreature.class, id, LockModeType.PESSIMISTIC_WRITE);
     }
 
     public boolean existsById(Long id) {
@@ -132,22 +133,6 @@ public class BookCreatureRepository extends BaseRepository<BookCreature, Long> {
         return em.createQuery(cq).getSingleResult() > 0;
     }
 
-    public BookCreature findByIdWithRelations(Long id) {
-        // Загружаем существо со всеми связями одним запросом — нужно для edit/update,
-        // чтобы избежать N+1 при доступе к координатам, городу, кольцу.
-        CriteriaBuilder cb = em.getCriteriaBuilder();
-        CriteriaQuery<BookCreature> cq = cb.createQuery(BookCreature.class);
-        Root<BookCreature> root = cq.from(BookCreature.class);
-        cq.select(root);
-        root.fetch("coordinates", JoinType.LEFT);
-        root.fetch("creatureLocation", JoinType.LEFT);
-        root.fetch("ring", JoinType.LEFT);
-        cq.where(cb.equal(root.get("id"), id));
-        TypedQuery<BookCreature> query = em.createQuery(cq);
-        List<BookCreature> result = query.getResultList();
-        return result.isEmpty() ? null : result.get(0);
-    }
-
     public List<BookCreature> findPaged(int page, int size,
                                         String sortColumn, String sortDir,
                                         String filterColumn, String filterValue,
@@ -213,7 +198,7 @@ public class BookCreatureRepository extends BaseRepository<BookCreature, Long> {
         query.setFirstResult((page - 1) * size);
         query.setMaxResults(size);
         // DISTINCT нужен при LEFT JOIN FETCH нескольких связей, чтобы исключить
-        // posibles дубли строк в результате.
+        // возможные дубли строк в результате.
         return query.getResultList().stream().distinct().collect(Collectors.toList());
     }
 
@@ -262,7 +247,7 @@ public class BookCreatureRepository extends BaseRepository<BookCreature, Long> {
     }
 
     public boolean existsReferencedByOthers(Long creatureId) {
-        // Легковесный запрос: проверяем наличие FK-ссылок, не загружая entière сущность.
+        // Легковесный запрос: проверяем наличие FK-ссылок, не загружая целую сущность.
         CriteriaBuilder cb = em.getCriteriaBuilder();
         CriteriaQuery<Long> cq = cb.createQuery(Long.class);
         Root<BookCreature> root = cq.from(BookCreature.class);

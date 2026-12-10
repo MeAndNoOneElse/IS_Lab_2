@@ -5,10 +5,9 @@ import com.itmo.lab2.dto.BookCreatureListDto;
 import com.itmo.lab2.dto.CoordinatesDto;
 import com.itmo.lab2.dto.BookCreatureTypeDto;
 import com.itmo.lab2.entity.BookCreature;
-import com.itmo.lab2.entity.BookCreatureType;
 import com.itmo.lab2.entity.Coordinates;
-import com.itmo.lab2.entity.MagicCity;
 import com.itmo.lab2.entity.Ring;
+import com.itmo.lab2.exception.ConflictException;
 import com.itmo.lab2.exception.EntityNotFoundException;
 import com.itmo.lab2.exception.ReferencedEntityException;
 import com.itmo.lab2.mapper.BookCreatureMapper;
@@ -31,6 +30,8 @@ import static org.mockito.Mockito.*;
 
 /**
  * Тесты {@link BookCreatureService} с моками репозиториев (БД не требуется).
+ * Отдельно проверено поведение при конфликтах параллельного доступа:
+ * уникальность имени при создании (ConflictException → 409) и устаревшая версия при обновлении.
  */
 @ExtendWith(MockitoExtension.class)
 class BookCreatureServiceTest {
@@ -103,6 +104,17 @@ class BookCreatureServiceTest {
     }
 
     @Test
+    void createShouldThrowConflictWhenNameAlreadyExists() {
+        // Программное ограничение уникальности имени защищается бизнес-логикой
+        // в транзакции SERIALIZABLE: дубль имени → ConflictException → 409 Conflict.
+        when(creatureRepository.existsByName("Frodo")).thenReturn(true);
+
+        assertThrows(ConflictException.class, () -> service.create(newDto()));
+        verify(creatureRepository, never()).save(any(BookCreature.class));
+        verify(broadcaster, never()).broadcastCreatureChanged();
+    }
+
+    @Test
     void findByIdShouldThrowEntityNotFoundWhenMissing() {
         when(creatureRepository.findById(1L)).thenReturn(null);
 
@@ -111,31 +123,46 @@ class BookCreatureServiceTest {
 
     @Test
     void deleteShouldThrowReferencedEntityExceptionWhenCreatureHasLocationOrRing() {
-        when(creatureRepository.existsById(1L)).thenReturn(true);
+        BookCreature creature = new BookCreature();
+        creature.setId(1L);
+        when(creatureRepository.findByIdForUpdate(1L)).thenReturn(creature);
         when(creatureRepository.existsReferencedByOthers(1L)).thenReturn(true);
 
         assertThrows(ReferencedEntityException.class, () -> service.delete(1L));
-        verify(creatureRepository, never()).deleteById(anyLong());
+        verify(creatureRepository, never()).delete(any(BookCreature.class));
+        verify(broadcaster, never()).broadcastCreatureChanged();
     }
 
     @Test
     void deleteShouldRemoveCreatureAndBroadcastWhenNotReferenced() {
-        when(creatureRepository.existsById(1L)).thenReturn(true);
+        BookCreature creature = new BookCreature();
+        creature.setId(1L);
+        when(creatureRepository.findByIdForUpdate(1L)).thenReturn(creature);
         when(creatureRepository.existsReferencedByOthers(1L)).thenReturn(false);
 
         service.delete(1L);
 
-        verify(creatureRepository).deleteById(1L);
+        verify(creatureRepository).delete(creature);
         verify(broadcaster).broadcastCreatureChanged();
+    }
+
+    @Test
+    void deleteShouldThrowEntityNotFoundWhenMissing() {
+        when(creatureRepository.findByIdForUpdate(99L)).thenReturn(null);
+
+        assertThrows(EntityNotFoundException.class, () -> service.delete(99L));
+        verify(creatureRepository, never()).delete(any(BookCreature.class));
+        verify(broadcaster, never()).broadcastCreatureChanged();
     }
 
     @Test
     void updateShouldReplaceRingAndBroadcast() {
         BookCreature creature = new BookCreature();
         creature.setId(1L);
+        creature.setName("Frodo");
         Ring ring = new Ring();
         ring.setId(7L);
-        when(creatureRepository.findByIdWithRelations(1L)).thenReturn(creature);
+        when(creatureRepository.findByIdForUpdate(1L)).thenReturn(creature);
         when(ringRepository.findById(7L)).thenReturn(ring);
         when(mapper.toListDto(any(BookCreature.class))).thenAnswer(invocation -> {
             BookCreature c = invocation.getArgument(0);
@@ -153,6 +180,57 @@ class BookCreatureServiceTest {
         assertEquals(ring, creature.getRing());
         verify(creatureRepository).save(creature);
         verify(broadcaster).broadcastCreatureChanged();
+    }
+
+    @Test
+    void updateShouldThrowConflictWhenVersionIsStale() {
+        // @Version: правка на устаревших данных отсекается — форма прислала версию 0,
+        // а в БД уже 3 (другой пользователь успел сохранить запись) → ConflictException → 409.
+        BookCreature creature = new BookCreature();
+        creature.setId(1L);
+        creature.setName("Frodo");
+        creature.setVersion(3L);
+        when(creatureRepository.findByIdForUpdate(1L)).thenReturn(creature);
+
+        BookCreatureDto dto = newDto();
+        dto.setVersion(0L);
+
+        assertThrows(ConflictException.class, () -> service.update(1L, dto));
+        verify(creatureRepository, never()).save(any(BookCreature.class));
+        verify(broadcaster, never()).broadcastCreatureChanged();
+    }
+
+    @Test
+    void updateShouldUpdateWithoutClientVersionWhenVersionNotPassed() {
+        // Если версия не передана (API/JMeter), защита остаётся на уровне @Version
+        // и SERIALIZABLE — обновление выполняется без явной проверки версии в сервисе.
+        BookCreature creature = new BookCreature();
+        creature.setId(1L);
+        creature.setName("Frodo");
+        when(creatureRepository.findByIdForUpdate(1L)).thenReturn(creature);
+        when(mapper.toListDto(any(BookCreature.class))).thenAnswer(invocation -> {
+            BookCreature c = invocation.getArgument(0);
+            BookCreatureListDto dto = new BookCreatureListDto();
+            dto.setId(c.getId());
+            dto.setName(c.getName());
+            return dto;
+        });
+
+        BookCreatureDto dto = newDto(); // версия не передана
+
+        BookCreatureListDto result = service.update(1L, dto);
+
+        assertEquals(1L, result.getId());
+        verify(creatureRepository).save(creature);
+        verify(broadcaster).broadcastCreatureChanged();
+    }
+
+    @Test
+    void updateShouldThrowEntityNotFoundWhenMissing() {
+        when(creatureRepository.findByIdForUpdate(99L)).thenReturn(null);
+
+        assertThrows(EntityNotFoundException.class, () -> service.update(99L, newDto()));
+        verify(creatureRepository, never()).save(any(BookCreature.class));
     }
 
     @Test

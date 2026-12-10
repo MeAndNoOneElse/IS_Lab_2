@@ -47,7 +47,7 @@ public class RingRepository extends BaseRepository<Ring, Long> {
 
     @Transactional
     public void deleteById(Long id) {
-        // Bulk delete без загрузки entière сущности — один DELETE-запрос вместо SELECT + DELETE.
+        // Bulk delete без загрузки целой сущности — один DELETE-запрос вместо SELECT + DELETE.
         CriteriaBuilder cb = em.getCriteriaBuilder();
         CriteriaDelete<Ring> cd = cb.createCriteriaDelete(Ring.class);
         Root<Ring> root = cd.from(Ring.class);

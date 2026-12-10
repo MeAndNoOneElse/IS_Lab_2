@@ -14,14 +14,17 @@ import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * Бизнес-логика магических городов (MagicCity): CRUD, пагинированный список с фильтрами
  * и сортировкой, поиск по ID.
  * <p>
  * {@code @Transactional} на уровне класса — каждый публичный метод выполняется в своей
- * транзакции. Методы только для чтения anotнированы {@code @Transactional(readOnly = true)},
+ * транзакции. Методы только для чтения аннотированы {@code @Transactional(readOnly = true)},
  * чтобы оптимизировать работу с БД (нет накладных расходов на управление транзакцией записи).
  */
 @Service
@@ -84,8 +87,15 @@ public class MagicCityService {
      * Создаёт новый город из {@link MagicCityDto}.
      * Поля: название, площадь, население, дата основания, тип правителя (хоббит/эльф/человек/голлум),
      * флаг столицы, плотность населения.
-     * После сохранения рассылается WebSocket-уведомление через {@link #broadcast()}.
+     * После успешного коммита рассылается WebSocket-уведомление через {@link #broadcastAfterCommit()}.
+     * <p>
+     * Проверка уникальности названия (программное ограничение, не в БД) и INSERT выполняются
+     * в одной транзакции уровня {@code SERIALIZABLE}: при параллельной попытке создать город
+     * с тем же названием транзакция-«лузер» при коммите получит ошибку сериализации
+     * (SQLState 40001) → 409 Conflict. Никаких JVM-блокировок ({@code synchronized}) не
+     * используется — они работают только внутри одного экземпляра приложения.
      */
+    @Transactional(isolation = Isolation.SERIALIZABLE)
     public MagicCityDto create(MagicCityDto dto) {
         // Программное ограничение: название города — только буквы, пробелы, дефисы
         if (dto.getName() != null && !dto.getName().matches("^[A-Za-zА-Яа-яЁё\\s\\-]+$")) {
@@ -105,8 +115,27 @@ public class MagicCityService {
         city.setCapital(dto.getCapital());
         city.setPopulationDensity(dto.getPopulationDensity());
         repository.save(city);
-        broadcast();
+        broadcastAfterCommit();
         return toDto(city);
+    }
+
+    /**
+     * Отправляет уведомление WebSocket-клиентам только после коммита транзакции — при
+     * SERIALIZABLE-изоляции коммит может откатиться, и уведомлять клиентов не надо.
+     * Вне активной транзакции (юнит-тесты) уведомление отправляется напрямую.
+     */
+    private void broadcastAfterCommit() {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(
+                    new TransactionSynchronization() {
+                        @Override
+                        public void afterCommit() {
+                            broadcast();
+                        }
+                    });
+        } else {
+            broadcast();
+        }
     }
 
     /**
@@ -119,8 +148,10 @@ public class MagicCityService {
     /**
      * Обновляет город по ID данными из {@link MagicCityDto}.
      * Бросает {@link EntityNotFoundException}, если город не найден.
-     * После сохранения рассылается WebSocket-уведомление.
+     * После успешного коммита рассылается WebSocket-уведомление.
+     * Выполняется в изоляции {@code SERIALIZABLE} — защита программной уникальности названия.
      */
+    @Transactional(isolation = Isolation.SERIALIZABLE)
     public MagicCityDto update(Long id, MagicCityDto dto) {
         MagicCity city = repository.findById(id);
         if (city == null) {
@@ -144,15 +175,19 @@ public class MagicCityService {
         city.setCapital(dto.getCapital());
         city.setPopulationDensity(dto.getPopulationDensity());
         repository.save(city);
-        broadcast();
+        broadcastAfterCommit();
         return toDto(city);
     }
 
     /**
      * Удаляет город по ID.
      * Сначала проверяет существование (COUNT без загрузки сущности), затем выполняет bulk DELETE.
-     * После удаления рассылается WebSocket-уведомление.
+     * Проверка и удаление выполняются в одной транзакции уровня {@code SERIALIZABLE} —
+     * race condition между проверкой и удалением исключён: параллельная транзакция,
+     * изменившая/удалившая этот город, приводит транзакцию-«лузер» к ошибке сериализации
+     * (SQLState 40001) → 409 Conflict. После успешного коммита рассылается WebSocket-уведомление.
      */
+    @Transactional(isolation = Isolation.SERIALIZABLE)
     public void delete(Long id) {
         if (!repository.existsById(id)) {
             throw new EntityNotFoundException("Город с id=" + id + " не найден");
@@ -164,7 +199,7 @@ public class MagicCityService {
                             + "Отсоедините город от существ перед удалением.");
         }
         repository.deleteById(id);
-        broadcast();
+        broadcastAfterCommit();
     }
 
     /**

@@ -42,7 +42,7 @@ public class MagicCityRepository extends BaseRepository<MagicCity, Long> {
 
     @Transactional
     public void deleteById(Long id) {
-        // Bulk delete без загрузки entière сущности — один DELETE-запрос вместо SELECT + DELETE.
+        // Bulk delete без загрузки целой сущности — один DELETE-запрос вместо SELECT + DELETE.
         CriteriaBuilder cb = em.getCriteriaBuilder();
         CriteriaDelete<MagicCity> cd = cb.createCriteriaDelete(MagicCity.class);
         Root<MagicCity> root = cd.from(MagicCity.class);

@@ -17,9 +17,10 @@ import com.itmo.lab2.repository.MagicCityRepository;
 import com.itmo.lab2.repository.RingRepository;
 import com.itmo.lab2.repository.UserRepository;
 import com.itmo.lab2.exception.EntityNotFoundException;
-import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -32,6 +33,11 @@ import java.util.stream.Collectors;
 /**
  * Сервис импорта существ из JSON-файла.
  * Весь импорт выполняется в одной транзакции: при любой ошибке откатываются все созданные объекты.
+ * Транзакция уровня {@code SERIALIZABLE}: при одновременном импорте одного и того же файла
+ * (одни и те же имена существ) проверка ограничений уникальности бизнес-логики
+ * ({@code existsDuplicate/existsByName}) и INSERT выполняются атомарно — победившая транзакция
+ * коммитится, конкурирующие получают ошибку сериализации (SQLState 40001) → 409 Conflict,
+ * как и при создании существ через форму (см. BookCreatureService).
  */
 @Service
 public class ImportService {
@@ -63,7 +69,7 @@ public class ImportService {
      * @param user пользователь, запустивший импорт
      * @return результат импорта (количество добавленных, статус, сообщение об ошибке)
      */
-    @Transactional
+    @Transactional(isolation = Isolation.SERIALIZABLE)
     public ImportResult importFromFile(MultipartFile file, User user) {
         String filename = file.getOriginalFilename();
         List<ImportCreatureDto> dtos;

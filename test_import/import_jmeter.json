@@ -1,0 +1,17 @@
+[
+  {
+    "name": "JMeter-Импорт-Первый",
+    "age": 35,
+    "attackLevel": 55,
+    "defenseLevel": 25.5,
+    "creatureType": "HUMAN",
+    "coordinates": { "x": 120, "y": 80 }
+  },
+  {
+    "name": "JMeter-Импорт-Второй",
+    "age": 400,
+    "attackLevel": 45,
+    "creatureType": "ELF",
+    "coordinates": { "x": 150, "y": 90 }
+  }
+]

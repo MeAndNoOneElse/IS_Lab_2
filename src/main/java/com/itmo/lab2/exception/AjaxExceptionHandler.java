@@ -2,10 +2,10 @@ package com.itmo.lab2.exception;
 
 import java.util.HashMap;
 import java.util.Map;
-import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -72,20 +72,22 @@ public class AjaxExceptionHandler {
         return result;
     }
 
+    /**
+     * Общие Exception-хэндлеры для AJAX. Статус задаётся явно в ResponseEntity:
+     * 409 Conflict для конфликтов конкурентного доступа (ошибка сериализации/версий),
+     * 500 — для остальных. @ResponseStatus на методе здесь нельзя: он перебил бы
+     * явно выставленный 409.
+     */
     @ExceptionHandler(Exception.class)
-    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
-    public Map<String, Object> handleGeneric(Exception ex, HttpServletResponse response) {
-        if (ConcurrencyFailures.isConflict(ex)) {
-            response.setStatus(HttpStatus.CONFLICT.value());
-            Map<String, Object> result = new HashMap<>();
-            result.put("success", false);
-            result.put("message",
-                    "Данные изменены конкурирующей операцией. Обновите страницу и повторите действие.");
-            return result;
-        }
+    public ResponseEntity<Map<String, Object>> handleGeneric(Exception ex) {
         Map<String, Object> result = new HashMap<>();
         result.put("success", false);
+        if (ConcurrencyFailures.isConflict(ex)) {
+            result.put("message",
+                    "Данные изменены конкурирующей операцией. Обновите страницу и повторите действие.");
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(result);
+        }
         result.put("message", "Внутренняя ошибка: " + ex.getMessage());
-        return result;
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(result);
     }
 }

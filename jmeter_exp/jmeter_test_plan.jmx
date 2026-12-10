@@ -79,25 +79,34 @@
         </TransactionController>
         <hashTree>
           <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="POST /api/auth/login (получить JWT)" enabled="true">
+            <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
+            <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="Пользовательские переменные" enabled="true">
+              <collectionProp name="Arguments.arguments">
+                <elementProp name="" elementType="HTTPArgument">
+                  <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                  <stringProp name="Argument.value">{"username":"admin","password":"admin"}</stringProp>
+                  <stringProp name="Argument.metadata">=</stringProp>
+                </elementProp>
+              </collectionProp>
+            </elementProp>
             <stringProp name="HTTPSampler.domain">localhost</stringProp>
             <stringProp name="HTTPSampler.port">45629</stringProp>
             <stringProp name="HTTPSampler.connect_timeout"></stringProp>
             <stringProp name="HTTPSampler.response_timeout"></stringProp>
             <stringProp name="HTTPSampler.method">POST</stringProp>
-            <stringProp name="HTTPSampler.encoded_path">/api/auth/login</stringProp>
+            <stringProp name="HTTPSampler.path">/api/auth/login</stringProp>
             <stringProp name="HTTPSampler.concurrentPool">6</stringProp>
             <stringProp name="HTTPSampler.use_multipart_for_post">false</stringProp>
             <boolProp name="HTTPSampler.follow_redirects">false</boolProp>
             <boolProp name="HTTPSampler.auto_redirects">false</boolProp>
             <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
             <boolProp name="HTTPSampler.DO_MULTIPART_POST">false</boolProp>
-            <stringProp name="HTTPSampler.postBodyRaw">{"username":"admin","password":"admin"}</stringProp>
             <stringProp name="HTTPSampler.embedded_url_re"></stringProp>
             <stringProp name="HTTPSampler.implementation"></stringProp>
             <stringProp name="HTTPSampler.version"></stringProp>
           </HTTPSamplerProxy>
           <hashTree>
-            <HeaderManager guiclass="HeaderManager" testclass="HeaderManager" testname="HTTP Header Manager (JSON)" enabled="true">
+            <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="HTTP Header Manager (JSON)" enabled="true">
               <collectionProp name="HeaderManager.headers">
                 <elementProp name="" elementType="Header">
                   <stringProp name="Header.name">Content-Type</stringProp>
@@ -112,7 +121,7 @@
               <stringProp name="RegexExtractor.regex">"token":"([^"]+)"</stringProp>
               <stringProp name="RegexExtractor.template">$1$</stringProp>
               <stringProp name="RegexExtractor.match_number">1</stringProp>
-              <stringProp name="RegexExtractor.default_value">eyJhbGciOiJIUzM4NCJ9.eyJyb2xlIjoiQURNSU4iLCJzdWIiOiJhZG1pbiIsImlhdCI6MTc5NjcxNDkxMywiZXhwIjoxNzk2ODAxMzEzfQ.OXgNQz6iR371-av55oPidjkMbLsCbsApqUWOb1-KtFjxQXBwspUKP_Ug9tsbn2Kt</stringProp>
+              <stringProp name="RegexExtractor.default_value"></stringProp>
             </RegexExtractor>
             <hashTree/>
           </hashTree>
@@ -130,7 +139,7 @@
                 <elementProp name="" elementType="HTTPArgument">
                   <boolProp name="HTTPArgument.always_encode">false</boolProp>
                   <stringProp name="Argument.name">name</stringProp>
-                  <stringProp name="Argument.value">${creatureName}</stringProp>
+                  <stringProp name="Argument.value">JMeterTestCreature_${__threadNum}</stringProp>
                   <stringProp name="Argument.metadata">=</stringProp>
                 </elementProp>
                 <elementProp name="" elementType="HTTPArgument">
@@ -148,13 +157,13 @@
                 <elementProp name="" elementType="HTTPArgument">
                   <boolProp name="HTTPArgument.always_encode">false</boolProp>
                   <stringProp name="Argument.name">coordinates.x</stringProp>
-                  <stringProp name="Argument.value">${__threadNum + 1}</stringProp>
+                  <stringProp name="Argument.value">${__threadNum}</stringProp>
                   <stringProp name="Argument.metadata">=</stringProp>
                 </elementProp>
                 <elementProp name="" elementType="HTTPArgument">
                   <boolProp name="HTTPArgument.always_encode">false</boolProp>
                   <stringProp name="Argument.name">coordinates.y</stringProp>
-                  <stringProp name="Argument.value">${__threadNum + 1}</stringProp>
+                  <stringProp name="Argument.value">${__threadNum}</stringProp>
                   <stringProp name="Argument.metadata">=</stringProp>
                 </elementProp>
                 <elementProp name="" elementType="HTTPArgument">
@@ -170,7 +179,7 @@
             <stringProp name="HTTPSampler.connect_timeout"></stringProp>
             <stringProp name="HTTPSampler.response_timeout"></stringProp>
             <stringProp name="HTTPSampler.method">POST</stringProp>
-            <stringProp name="HTTPSampler.encoded_path">/bookcreatures/new</stringProp>
+            <stringProp name="HTTPSampler.path">/bookcreatures/new</stringProp>
             <stringProp name="HTTPSampler.concurrentPool">6</stringProp>
             <stringProp name="HTTPSampler.use_multipart_for_post">false</stringProp>
             <boolProp name="HTTPSampler.follow_redirects">false</boolProp>
@@ -182,7 +191,7 @@
             <stringProp name="HTTPSampler.version"></stringProp>
           </HTTPSamplerProxy>
           <hashTree>
-            <HeaderManager guiclass="HeaderManager" testclass="HeaderManager" testname="HTTP Header Manager (JWT)" enabled="true">
+            <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="HTTP Header Manager (JWT)" enabled="true">
               <collectionProp name="HeaderManager.headers">
                 <elementProp name="" elementType="Header">
                   <stringProp name="Header.name">Authorization</stringProp>
@@ -251,7 +260,7 @@
             <stringProp name="HTTPSampler.connect_timeout"></stringProp>
             <stringProp name="HTTPSampler.response_timeout"></stringProp>
             <stringProp name="HTTPSampler.method">POST</stringProp>
-            <stringProp name="HTTPSampler.encoded_path">/bookcreatures/2/edit</stringProp>
+            <stringProp name="HTTPSampler.path">/bookcreatures/2/edit</stringProp>
             <stringProp name="HTTPSampler.concurrentPool">6</stringProp>
             <stringProp name="HTTPSampler.use_multipart_for_post">false</stringProp>
             <boolProp name="HTTPSampler.follow_redirects">false</boolProp>
@@ -263,7 +272,7 @@
             <stringProp name="HTTPSampler.version"></stringProp>
           </HTTPSamplerProxy>
           <hashTree>
-            <HeaderManager guiclass="HeaderManager" testclass="HeaderManager" testname="HTTP Header Manager (JWT)" enabled="true">
+            <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="HTTP Header Manager (JWT)" enabled="true">
               <collectionProp name="HeaderManager.headers">
                 <elementProp name="" elementType="Header">
                   <stringProp name="Header.name">Authorization</stringProp>
@@ -272,11 +281,11 @@
               </collectionProp>
             </HeaderManager>
             <hashTree/>
-            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Ожидается редирект 302 при успешном обновлении" enabled="true">
+            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Первый — 302, параллельные правки той же записи — 409" enabled="true">
               <collectionProp name="Asserion.test_strings">
                 <stringProp name="">302</stringProp>
               </collectionProp>
-              <stringProp name="Assertion.custom_message">Ожидался HTTP 302 (успешное обновление с редиректом)</stringProp>
+              <stringProp name="Assertion.custom_message">4 потока правят одну и ту же запись (id=2): первый получит 302, остальные — 409 Conflict (защита от lost update)</stringProp>
               <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
               <boolProp name="Assertion.use_regex">false</boolProp>
               <boolProp name="Assertion.not">false</boolProp>
@@ -301,7 +310,7 @@
             <stringProp name="HTTPSampler.connect_timeout"></stringProp>
             <stringProp name="HTTPSampler.response_timeout"></stringProp>
             <stringProp name="HTTPSampler.method">POST</stringProp>
-            <stringProp name="HTTPSampler.encoded_path">/bookcreatures/4/delete</stringProp>
+            <stringProp name="HTTPSampler.path">/bookcreatures/4/delete</stringProp>
             <stringProp name="HTTPSampler.concurrentPool">6</stringProp>
             <stringProp name="HTTPSampler.use_multipart_for_post">false</stringProp>
             <boolProp name="HTTPSampler.follow_redirects">false</boolProp>
@@ -313,7 +322,7 @@
             <stringProp name="HTTPSampler.version"></stringProp>
           </HTTPSamplerProxy>
           <hashTree>
-            <HeaderManager guiclass="HeaderManager" testclass="HeaderManager" testname="HTTP Header Manager (JWT)" enabled="true">
+            <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="HTTP Header Manager (JWT)" enabled="true">
               <collectionProp name="HeaderManager.headers">
                 <elementProp name="" elementType="Header">
                   <stringProp name="Header.name">Authorization</stringProp>
@@ -322,11 +331,11 @@
               </collectionProp>
             </HeaderManager>
             <hashTree/>
-            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Ожидается редирект 302 при успешном удалении" enabled="true">
+            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Первый — 302, параллельные удаления той же записи — 409/404" enabled="true">
               <collectionProp name="Asserion.test_strings">
                 <stringProp name="">302</stringProp>
               </collectionProp>
-              <stringProp name="Assertion.custom_message">Ожидался HTTP 302 (успешное удаление с редиректом)</stringProp>
+              <stringProp name="Assertion.custom_message">4 потока удаляют одну и ту же запись (id=4): первый получит 302, остальные — ошибку (409 Conflict / 404)</stringProp>
               <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
               <boolProp name="Assertion.use_regex">false</boolProp>
               <boolProp name="Assertion.not">false</boolProp>
@@ -387,7 +396,7 @@
             <stringProp name="HTTPSampler.connect_timeout"></stringProp>
             <stringProp name="HTTPSampler.response_timeout"></stringProp>
             <stringProp name="HTTPSampler.method">POST</stringProp>
-            <stringProp name="HTTPSampler.encoded_path">/bookcreatures/17/edit</stringProp>
+            <stringProp name="HTTPSampler.path">/bookcreatures/17/edit</stringProp>
             <stringProp name="HTTPSampler.concurrentPool">6</stringProp>
             <stringProp name="HTTPSampler.use_multipart_for_post">false</stringProp>
             <boolProp name="HTTPSampler.follow_redirects">false</boolProp>
@@ -399,7 +408,7 @@
             <stringProp name="HTTPSampler.version"></stringProp>
           </HTTPSamplerProxy>
           <hashTree>
-            <HeaderManager guiclass="HeaderManager" testclass="HeaderManager" testname="HTTP Header Manager (JWT)" enabled="true">
+            <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="HTTP Header Manager (JWT)" enabled="true">
               <collectionProp name="HeaderManager.headers">
                 <elementProp name="" elementType="Header">
                   <stringProp name="Header.name">Authorization</stringProp>
@@ -408,11 +417,11 @@
               </collectionProp>
             </HeaderManager>
             <hashTree/>
-            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Ожидается редирект 302 (все 4 обновятся, последний перезапишет)" enabled="true">
+            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Первый — 302, остальные — 409 (lost update предотвращён)" enabled="true">
               <collectionProp name="Asserion.test_strings">
                 <stringProp name="">302</stringProp>
               </collectionProp>
-              <stringProp name="Assertion.custom_message">При READ COMMITTED все 4 получат 302, но произойдёт lost update</stringProp>
+              <stringProp name="Assertion.custom_message">При SERIALIZABLE + FOR UPDATE первый поток получит 302, остальные — 409 Conflict (ошибка сериализации). Lost update невозможен</stringProp>
               <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
               <boolProp name="Assertion.use_regex">false</boolProp>
               <boolProp name="Assertion.not">false</boolProp>
@@ -442,7 +451,7 @@
             <stringProp name="HTTPSampler.connect_timeout"></stringProp>
             <stringProp name="HTTPSampler.response_timeout"></stringProp>
             <stringProp name="HTTPSampler.method">POST</stringProp>
-            <stringProp name="HTTPSampler.encoded_path">/bookcreatures/10/delete</stringProp>
+            <stringProp name="HTTPSampler.path">/bookcreatures/10/delete</stringProp>
             <stringProp name="HTTPSampler.concurrentPool">6</stringProp>
             <stringProp name="HTTPSampler.use_multipart_for_post">false</stringProp>
             <boolProp name="HTTPSampler.follow_redirects">false</boolProp>
@@ -454,7 +463,7 @@
             <stringProp name="HTTPSampler.version"></stringProp>
           </HTTPSamplerProxy>
           <hashTree>
-            <HeaderManager guiclass="HeaderManager" testclass="HeaderManager" testname="HTTP Header Manager (JWT)" enabled="true">
+            <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="HTTP Header Manager (JWT)" enabled="true">
               <collectionProp name="HeaderManager.headers">
                 <elementProp name="" elementType="Header">
                   <stringProp name="Header.name">Authorization</stringProp>
@@ -463,11 +472,11 @@
               </collectionProp>
             </HeaderManager>
             <hashTree/>
-            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Один 302 (успех), остальные 404/500 (существо уже удалено)" enabled="true">
+            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Первый — 302, остальные — ошибка (409/404)" enabled="true">
               <collectionProp name="Asserion.test_strings">
                 <stringProp name="">302</stringProp>
               </collectionProp>
-              <stringProp name="Assertion.custom_message">Только первый поток получит 302, остальные — ошибку (существо уже удалено)</stringProp>
+              <stringProp name="Assertion.custom_message">Только первый поток получит 302, остальные — ошибку (существо уже удалено или изменено)</stringProp>
               <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
               <boolProp name="Assertion.use_regex">false</boolProp>
               <boolProp name="Assertion.not">false</boolProp>
@@ -494,7 +503,7 @@
                 <elementProp name="" elementType="HTTPArgument">
                   <boolProp name="HTTPArgument.always_encode">false</boolProp>
                   <stringProp name="Argument.name">name</stringProp>
-                  <stringProp name="Argument.value">${conflictName}</stringProp>
+                  <stringProp name="Argument.value">ConcurrentUniqueName</stringProp>
                   <stringProp name="Argument.metadata">=</stringProp>
                 </elementProp>
                 <elementProp name="" elementType="HTTPArgument">
@@ -534,7 +543,7 @@
             <stringProp name="HTTPSampler.connect_timeout"></stringProp>
             <stringProp name="HTTPSampler.response_timeout"></stringProp>
             <stringProp name="HTTPSampler.method">POST</stringProp>
-            <stringProp name="HTTPSampler.encoded_path">/bookcreatures/new</stringProp>
+            <stringProp name="HTTPSampler.path">/bookcreatures/new</stringProp>
             <stringProp name="HTTPSampler.concurrentPool">6</stringProp>
             <stringProp name="HTTPSampler.use_multipart_for_post">false</stringProp>
             <boolProp name="HTTPSampler.follow_redirects">false</boolProp>
@@ -546,7 +555,7 @@
             <stringProp name="HTTPSampler.version"></stringProp>
           </HTTPSamplerProxy>
           <hashTree>
-            <HeaderManager guiclass="HeaderManager" testclass="HeaderManager" testname="HTTP Header Manager (JWT)" enabled="true">
+            <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="HTTP Header Manager (JWT)" enabled="true">
               <collectionProp name="HeaderManager.headers">
                 <elementProp name="" elementType="Header">
                   <stringProp name="Header.name">Authorization</stringProp>
@@ -555,11 +564,11 @@
               </collectionProp>
             </HeaderManager>
             <hashTree/>
-            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Один 302 (создал), остальные — ошибка 'уже существует'" enabled="true">
+            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Первый — 302, остальные — 409 (ошибка уникальности/сериализации)" enabled="true">
               <collectionProp name="Asserion.test_strings">
                 <stringProp name="">302</stringProp>
               </collectionProp>
-              <stringProp name="Assertion.custom_message">Только первый поток создаст существо (302), остальные получат ошибку уникальности</stringProp>
+              <stringProp name="Assertion.custom_message">Только первый поток создаст существо (302), остальные получат ошибку уникальности/конфликта сериализации (409)</stringProp>
               <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
               <boolProp name="Assertion.use_regex">false</boolProp>
               <boolProp name="Assertion.not">false</boolProp>
@@ -575,7 +584,75 @@
           <boolProp name="TransactionController.parent">true</boolProp>
         </TransactionController>
         <hashTree>
-          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="GET /import (страница импорта)" enabled="true">
+          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="POST /import (загрузка import_jmeter.json)" enabled="true">
+            <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="Параметры" enabled="true">
+              <collectionProp name="Arguments.arguments"/>
+            </elementProp>
+            <elementProp name="HTTPsampler.Files" elementType="HTTPFileArgs" testname="Files Upload" enabled="true">
+              <collectionProp name="HTTPFileArgs.files">
+                <elementProp name="" elementType="HTTPFileArg">
+                  <stringProp name="File.path">${importFilePath}</stringProp>
+                  <stringProp name="File.paramname">file</stringProp>
+                  <stringProp name="File.mimetype">application/json</stringProp>
+                </elementProp>
+              </collectionProp>
+            </elementProp>
+            <stringProp name="HTTPSampler.domain">localhost</stringProp>
+            <stringProp name="HTTPSampler.port">45629</stringProp>
+            <stringProp name="HTTPSampler.connect_timeout"></stringProp>
+            <stringProp name="HTTPSampler.response_timeout"></stringProp>
+            <stringProp name="HTTPSampler.method">POST</stringProp>
+            <stringProp name="HTTPSampler.path">/import</stringProp>
+            <stringProp name="HTTPSampler.concurrentPool">6</stringProp>
+            <stringProp name="HTTPSampler.use_multipart_for_post">true</stringProp>
+            <boolProp name="HTTPSampler.follow_redirects">false</boolProp>
+            <boolProp name="HTTPSampler.auto_redirects">false</boolProp>
+            <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+            <boolProp name="HTTPSampler.DO_MULTIPART_POST">true</boolProp>
+            <stringProp name="HTTPSampler.embedded_url_re"></stringProp>
+            <stringProp name="HTTPSampler.implementation"></stringProp>
+            <stringProp name="HTTPSampler.version"></stringProp>
+          </HTTPSamplerProxy>
+          <hashTree>
+            <JSR223PreProcessor guiclass="TestBeanGUI" testclass="JSR223PreProcessor" testname="Сформировать уникальный файл импорта для потока" enabled="true">
+              <stringProp name="cacheKey">true</stringProp>
+              <stringProp name="filename"></stringProp>
+              <stringProp name="parameters"></stringProp>
+              <stringProp name="scriptLanguage">groovy</stringProp>
+              <stringProp name="script">long ts = System.currentTimeMillis()
+int tn = ctx.getThreadNum()
+String fileName = "import_jmeter_t" + tn + "_" + ts + ".json"
+String dir = System.getProperty("java.io.tmpdir")
+File file = new File(dir, fileName)
+String json = "[" +
+    "{\"name\": \"JMeter-Import-T" + tn + "-" + ts + "-A\", \"age\": 35, \"attackLevel\": 55, \"defenseLevel\": 25.5, \"creatureType\": \"HUMAN\", \"coordinates\": {\"x\": 120, \"y\": " + (80 + tn) + "}}," +
+    "{\"name\": \"JMeter-Import-T" + tn + "-" + ts + "-B\", \"age\": 400, \"attackLevel\": 45, \"defenseLevel\": null, \"creatureType\": \"ELF\", \"coordinates\": {\"x\": 150, \"y\": " + (90 + tn) + "}}" +
+    "]"
+file.text = json
+vars.put("importFilePath", file.getAbsolutePath())
+vars.put("importMarker", fileName)</stringProp>
+            </JSR223PreProcessor>
+            <hashTree/>
+            <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="HTTP Header Manager (JWT)" enabled="true">
+              <collectionProp name="HeaderManager.headers">
+                <elementProp name="" elementType="Header">
+                  <stringProp name="Header.name">Authorization</stringProp>
+                  <stringProp name="Header.value">Bearer ${jwtToken}</stringProp>
+                </elementProp>
+              </collectionProp>
+            </HeaderManager>
+            <hashTree/>
+            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Ожидается редирект 302 после импорта" enabled="true">
+              <collectionProp name="Asserion.test_strings">
+                <stringProp name="">302</stringProp>
+              </collectionProp>
+              <stringProp name="Assertion.custom_message">Ожидался HTTP 302 после POST /import</stringProp>
+              <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+              <boolProp name="Assertion.use_regex">false</boolProp>
+            </ResponseAssertion>
+            <hashTree/>
+          </hashTree>
+          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="GET /import/history (история импорта)" enabled="true">
             <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="Параметры" enabled="true">
               <collectionProp name="Arguments.arguments"/>
             </elementProp>
@@ -584,7 +661,7 @@
             <stringProp name="HTTPSampler.connect_timeout"></stringProp>
             <stringProp name="HTTPSampler.response_timeout"></stringProp>
             <stringProp name="HTTPSampler.method">GET</stringProp>
-            <stringProp name="HTTPSampler.encoded_path">/import</stringProp>
+            <stringProp name="HTTPSampler.path">/import/history</stringProp>
             <stringProp name="HTTPSampler.concurrentPool">6</stringProp>
             <stringProp name="HTTPSampler.use_multipart_for_post">false</stringProp>
             <boolProp name="HTTPSampler.follow_redirects">false</boolProp>
@@ -596,7 +673,7 @@
             <stringProp name="HTTPSampler.version"></stringProp>
           </HTTPSamplerProxy>
           <hashTree>
-            <HeaderManager guiclass="HeaderManager" testclass="HeaderManager" testname="HTTP Header Manager (JWT)" enabled="true">
+            <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="HTTP Header Manager (JWT)" enabled="true">
               <collectionProp name="HeaderManager.headers">
                 <elementProp name="" elementType="Header">
                   <stringProp name="Header.name">Authorization</stringProp>
@@ -605,16 +682,22 @@
               </collectionProp>
             </HeaderManager>
             <hashTree/>
-            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Ожидается 200 или 302 на страницу импорта" enabled="true">
+            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="История импорта: файл записан и импортирован успешно" enabled="true">
+              <collectionProp name="Asserion.test_strings">
+                <stringProp name="">${importMarker}</stringProp>
+                <stringProp name="">успешно</stringProp>
+              </collectionProp>
+              <stringProp name="Assertion.custom_message">В истории импорта должна быть запись по import_jmeter.json со статусом «успешно»</stringProp>
+              <stringProp name="Assertion.test_field">Assertion.response_data</stringProp>
+              <boolProp name="Assertion.use_regex">false</boolProp>
+            </ResponseAssertion>
+            <hashTree/>
+            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="История импорта доступна (200)" enabled="true">
               <collectionProp name="Asserion.test_strings">
                 <stringProp name="">200</stringProp>
-                <stringProp name="">302</stringProp>
               </collectionProp>
-              <stringProp name="Assertion.custom_message">Страница импорта доступна</stringProp>
               <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
               <boolProp name="Assertion.use_regex">false</boolProp>
-              <boolProp name="Assertion.not">false</boolProp>
-              <boolProp name="Assertion.escape_special_chars">false</boolProp>
             </ResponseAssertion>
             <hashTree/>
           </hashTree>
