@@ -6,16 +6,18 @@ build/
 .idea/
 *.iml
 node_modules
+
 # Logs
 *.log
 server.log
 nul
 
-# Local secrets / environment (содержит реальный пароль БД — не коммитить)
+# Local secrets / environment (содержит данные БД конкретной машины — не коммитить)
 .env
 .tmp/
-build.gradle
 gradle.properties
-gradlew
-gradlew.bat
-settings.gradle
+
+# JMeter-артефакты прогонов
+jmeter_exp/run_*/
+jmeter_exp/results*.jtl
+jmeter_exp/report*/

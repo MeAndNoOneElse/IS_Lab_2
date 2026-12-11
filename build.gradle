@@ -1,0 +1,77 @@
+// Локальный build-скрипт (не коммитится: build.gradle в .gitignore).
+// Без Gradle-плагина Spring Boot — используется только platform BOM,
+// чтобы не зависеть от совместимости плагина с конкретной версией Gradle.
+plugins {
+    id 'java'
+}
+
+group = 'com.itmo'
+version = '1.0.0'
+
+repositories {
+    mavenCentral()
+}
+
+def bootPlatform = "org.springframework.boot:spring-boot-dependencies:3.3.5"
+
+dependencies {
+    implementation platform(bootPlatform)
+
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-websocket'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    // ORM: EclipseLink (по ТЗ), spring-orm — для @Transactional и EclipseLinkJpaDialect
+    implementation 'org.springframework:spring-orm'
+    implementation 'org.springframework.data:spring-data-jpa'
+    implementation 'jakarta.transaction:jakarta.transaction-api'
+    implementation 'org.eclipse.persistence:org.eclipse.persistence.jpa:4.0.4'
+    implementation 'org.postgresql:postgresql'
+
+    implementation 'io.jsonwebtoken:jjwt-api:0.12.5'
+    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.12.5'
+    runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.12.5'
+
+    implementation 'org.mapstruct:mapstruct:1.5.5.Final'
+    annotationProcessor 'org.mapstruct:mapstruct-processor:1.5.5.Final'
+
+    testImplementation platform(bootPlatform)
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    // Версии, совместимые с Java 21 (в кэше Gradle)
+    testImplementation 'org.mockito:mockito-core:5.11.0'
+    testImplementation 'org.mockito:mockito-junit-jupiter:5.11.0'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    // Spring 6.1 требует имена параметров для @RequestParam/@PathVariable
+    options.compilerArgs << '-parameters'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+// Запуск приложения без плагина Spring Boot: .\gradlew.bat runApp
+// Переменные окружения для БД задаются в application.properties / DB_URL, DB_USERNAME, DB_PASSWORD
+tasks.register('runApp', JavaExec) {
+    group = 'application'
+    description = 'Запуск ИС Lab 2 (Spring MVC + EclipseLink + PostgreSQL)'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.itmo.lab2.Lab2Application'
+    jvmArgs '-Dfile.encoding=UTF-8'
+}
+
+// Локальная утилита: вывести runtime classpath для запуска приложения без bootRun
+tasks.register('printCp') {
+    doLast {
+        println sourceSets.main.runtimeClasspath.asPath
+    }
+}
