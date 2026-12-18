@@ -1,0 +1,71 @@
+timeStamp,elapsed,label,responseCode,responseMessage,threadName,dataType,success,failureMessage,bytes,sentBytes,grpThreads,allThreads,URL,Latency,IdleTime,Connect
+1797586859191,949,00a. Setup: сброс БД в исходное состояние — SQL,200,DB state reset,00a. Setup: сброс БД в исходное состояние 1-1,text,true,,0,0,1,1,null,0,0,0
+1797586860177,245,01. Авторизация пользователя (JWT),200,"Number of samples in transaction : 1, number of failing samples : 0",4 пользователя (параллельный поток) 1-1,,true,,561,228,4,4,null,0,0,21
+1797586860258,164,POST /api/auth/login (получить JWT),200,,4 пользователя (параллельный поток) 1-1,text,true,,561,228,4,4,http://localhost:45629/api/auth/login,160,0,21
+1797586860181,251,01. Авторизация пользователя (JWT),200,"Number of samples in transaction : 1, number of failing samples : 0",4 пользователя (параллельный поток) 1-2,,true,,561,228,4,4,null,0,0,22
+1797586860257,175,POST /api/auth/login (получить JWT),200,,4 пользователя (параллельный поток) 1-2,text,true,,561,228,4,4,http://localhost:45629/api/auth/login,175,0,22
+1797586860185,256,01. Авторизация пользователя (JWT),200,"Number of samples in transaction : 1, number of failing samples : 0",4 пользователя (параллельный поток) 1-3,,true,,561,228,4,4,null,0,0,22
+1797586860257,184,POST /api/auth/login (получить JWT),200,,4 пользователя (параллельный поток) 1-3,text,true,,561,228,4,4,http://localhost:45629/api/auth/login,184,0,22
+1797586860186,259,01. Авторизация пользователя (JWT),200,"Number of samples in transaction : 1, number of failing samples : 0",4 пользователя (параллельный поток) 1-4,,true,,561,228,4,4,null,0,0,22
+1797586860257,188,POST /api/auth/login (получить JWT),200,,4 пользователя (параллельный поток) 1-4,text,true,,561,228,4,4,http://localhost:45629/api/auth/login,188,0,22
+1797586860425,72,02. Создание существа,200,"Number of samples in transaction : 1, number of failing samples : 0",4 пользователя (параллельный поток) 1-1,,true,,454,525,4,4,null,0,0,0
+1797586860425,72,POST /bookcreatures/new (создать),302,,4 пользователя (параллельный поток) 1-1,,true,,454,525,4,4,http://localhost:45629/bookcreatures/new,72,0,0
+1797586860442,79,02. Создание существа,200,"Number of samples in transaction : 1, number of failing samples : 0",4 пользователя (параллельный поток) 1-3,,true,,454,525,4,4,null,0,0,0
+1797586860442,79,POST /bookcreatures/new (создать),302,,4 пользователя (параллельный поток) 1-3,,true,,454,525,4,4,http://localhost:45629/bookcreatures/new,79,0,0
+1797586860446,115,02. Создание существа,200,"Number of samples in transaction : 1, number of failing samples : 0",4 пользователя (параллельный поток) 1-4,,true,,454,525,4,4,null,0,0,0
+1797586860446,115,POST /bookcreatures/new (создать),302,,4 пользователя (параллельный поток) 1-4,,true,,454,525,4,4,http://localhost:45629/bookcreatures/new,115,0,0
+1797586860433,143,02. Создание существа,200,"Number of samples in transaction : 1, number of failing samples : 0",4 пользователя (параллельный поток) 1-2,,true,,454,525,4,4,null,0,0,0
+1797586860433,143,POST /bookcreatures/new (создать),302,,4 пользователя (параллельный поток) 1-2,,true,,454,525,4,4,http://localhost:45629/bookcreatures/new,143,0,0
+1797586860498,114,03. Редактирование существа,200,"Number of samples in transaction : 1, number of failing samples : 0",4 пользователя (параллельный поток) 1-1,,true,,454,496,4,4,null,0,0,0
+1797586860498,114,POST /bookcreatures/2/edit (обновить),302,,4 пользователя (параллельный поток) 1-1,,true,,454,496,4,4,http://localhost:45629/bookcreatures/2/edit,114,0,0
+1797586860561,66,03. Редактирование существа,200,"Number of samples in transaction : 1, number of failing samples : 0",4 пользователя (параллельный поток) 1-4,,true,,454,496,4,4,null,0,0,0
+1797586860562,65,POST /bookcreatures/2/edit (обновить),302,,4 пользователя (параллельный поток) 1-4,,true,,454,496,4,4,http://localhost:45629/bookcreatures/2/edit,65,0,0
+1797586860523,125,03. Редактирование существа,200,"Number of samples in transaction : 1, number of failing samples : 0",4 пользователя (параллельный поток) 1-3,,true,,454,496,4,4,null,0,0,0
+1797586860527,121,POST /bookcreatures/2/edit (обновить),302,,4 пользователя (параллельный поток) 1-3,,true,,454,496,4,4,http://localhost:45629/bookcreatures/2/edit,121,0,0
+1797586860613,52,04. Удаление существа,200,"Number of samples in transaction : 1, number of failing samples : 0",4 пользователя (параллельный поток) 1-1,,true,,454,424,4,4,null,0,0,0
+1797586860613,52,POST /bookcreatures/4/delete (удалить),302,,4 пользователя (параллельный поток) 1-1,,true,,454,424,4,4,http://localhost:45629/bookcreatures/4/delete,52,0,0
+1797586860577,106,03. Редактирование существа,200,"Number of samples in transaction : 1, number of failing samples : 0",4 пользователя (параллельный поток) 1-2,,true,,454,496,4,4,null,0,0,0
+1797586860577,106,POST /bookcreatures/2/edit (обновить),302,,4 пользователя (параллельный поток) 1-2,,true,,454,496,4,4,http://localhost:45629/bookcreatures/2/edit,106,0,0
+1797586860649,53,04. Удаление существа,404,"Number of samples in transaction : 1, number of failing samples : 1",4 пользователя (параллельный поток) 1-3,,false,,417,424,4,4,null,0,0,0
+1797586860649,53,POST /bookcreatures/4/delete (удалить),404,,4 пользователя (параллельный поток) 1-3,text,false,"4 потока удаляют одну и ту же запись (id=4): первый получит 302, остальные — ошибку (409 Conflict / 404)",417,424,4,4,http://localhost:45629/bookcreatures/4/delete,53,0,0
+1797586860628,91,04. Удаление существа,404,"Number of samples in transaction : 1, number of failing samples : 1",4 пользователя (параллельный поток) 1-4,,false,,417,424,4,4,null,0,0,0
+1797586860628,91,POST /bookcreatures/4/delete (удалить),404,,4 пользователя (параллельный поток) 1-4,text,false,"4 потока удаляют одну и ту же запись (id=4): первый получит 302, остальные — ошибку (409 Conflict / 404)",417,424,4,4,http://localhost:45629/bookcreatures/4/delete,91,0,0
+1797586860684,52,04. Удаление существа,404,"Number of samples in transaction : 1, number of failing samples : 1",4 пользователя (параллельный поток) 1-2,,false,,417,424,4,4,null,0,0,0
+1797586860684,52,POST /bookcreatures/4/delete (удалить),404,,4 пользователя (параллельный поток) 1-2,text,false,"4 потока удаляют одну и ту же запись (id=4): первый получит 302, остальные — ошибку (409 Conflict / 404)",417,424,4,4,http://localhost:45629/bookcreatures/4/delete,52,0,0
+1797586860666,116,05. Конфликт: параллельное обновление одного существа (id=17),200,"Number of samples in transaction : 1, number of failing samples : 0",4 пользователя (параллельный поток) 1-1,,true,,454,501,4,4,null,0,0,0
+1797586860738,44,POST /bookcreatures/17/edit (параллельное обновление),302,,4 пользователя (параллельный поток) 1-1,,true,,454,501,4,4,http://localhost:45629/bookcreatures/17/edit,44,0,0
+1797586860703,95,05. Конфликт: параллельное обновление одного существа (id=17),200,"Number of samples in transaction : 1, number of failing samples : 0",4 пользователя (параллельный поток) 1-3,,true,,454,501,4,4,null,0,0,0
+1797586860738,60,POST /bookcreatures/17/edit (параллельное обновление),302,,4 пользователя (параллельный поток) 1-3,,true,,454,501,4,4,http://localhost:45629/bookcreatures/17/edit,60,0,0
+1797586860720,93,05. Конфликт: параллельное обновление одного существа (id=17),200,"Number of samples in transaction : 1, number of failing samples : 0",4 пользователя (параллельный поток) 1-4,,true,,454,501,4,4,null,0,0,0
+1797586860738,75,POST /bookcreatures/17/edit (параллельное обновление),302,,4 пользователя (параллельный поток) 1-4,,true,,454,501,4,4,http://localhost:45629/bookcreatures/17/edit,75,0,0
+1797586860737,97,05. Конфликт: параллельное обновление одного существа (id=17),200,"Number of samples in transaction : 1, number of failing samples : 0",4 пользователя (параллельный поток) 1-2,,true,,454,501,4,4,null,0,0,0
+1797586860738,96,POST /bookcreatures/17/edit (параллельное обновление),302,,4 пользователя (параллельный поток) 1-2,,true,,454,501,4,4,http://localhost:45629/bookcreatures/17/edit,96,0,0
+1797586860782,94,06. Конфликт: параллельное удаление одного существа (id=10),200,"Number of samples in transaction : 1, number of failing samples : 0",4 пользователя (параллельный поток) 1-1,,true,,454,425,4,4,null,0,0,0
+1797586860834,42,POST /bookcreatures/10/delete (параллельное удаление),302,,4 пользователя (параллельный поток) 1-1,,true,,454,425,4,4,http://localhost:45629/bookcreatures/10/delete,42,0,0
+1797586860834,54,06. Конфликт: параллельное удаление одного существа (id=10),404,"Number of samples in transaction : 1, number of failing samples : 1",4 пользователя (параллельный поток) 1-2,,false,,418,425,4,4,null,0,0,0
+1797586860834,54,POST /bookcreatures/10/delete (параллельное удаление),404,,4 пользователя (параллельный поток) 1-2,text,false,"Только первый поток получит 302, остальные — ошибку (существо уже удалено или изменено)",418,425,4,4,http://localhost:45629/bookcreatures/10/delete,54,0,0
+1797586860799,105,06. Конфликт: параллельное удаление одного существа (id=10),404,"Number of samples in transaction : 1, number of failing samples : 1",4 пользователя (параллельный поток) 1-3,,false,,418,425,4,4,null,0,0,0
+1797586860834,70,POST /bookcreatures/10/delete (параллельное удаление),404,,4 пользователя (параллельный поток) 1-3,text,false,"Только первый поток получит 302, остальные — ошибку (существо уже удалено или изменено)",418,425,4,4,http://localhost:45629/bookcreatures/10/delete,70,0,0
+1797586860813,107,06. Конфликт: параллельное удаление одного существа (id=10),404,"Number of samples in transaction : 1, number of failing samples : 1",4 пользователя (параллельный поток) 1-4,,false,,418,425,4,4,null,0,0,0
+1797586860834,86,POST /bookcreatures/10/delete (параллельное удаление),404,,4 пользователя (параллельный поток) 1-4,text,false,"Только первый поток получит 302, остальные — ошибку (существо уже удалено или изменено)",418,425,4,4,http://localhost:45629/bookcreatures/10/delete,86,0,0
+1797586860877,87,07. Конфликт уникальности: параллельное создание с одинаковым именем,200,"Number of samples in transaction : 1, number of failing samples : 0",4 пользователя (параллельный поток) 1-1,,true,,454,522,4,4,null,0,0,0
+1797586860921,43,POST /bookcreatures/new (одинаковое имя conflictName),302,,4 пользователя (параллельный поток) 1-1,,true,,454,522,4,4,http://localhost:45629/bookcreatures/new,43,0,0
+1797586860888,98,07. Конфликт уникальности: параллельное создание с одинаковым именем,409,"Number of samples in transaction : 1, number of failing samples : 1",4 пользователя (параллельный поток) 1-2,,false,,456,522,4,4,null,0,0,0
+1797586860921,65,POST /bookcreatures/new (одинаковое имя conflictName),409,,4 пользователя (параллельный поток) 1-2,text,false,"Только первый поток создаст существо (302), остальные получат ошибку уникальности/конфликта сериализации (409)",456,522,4,4,http://localhost:45629/bookcreatures/new,65,0,0
+1797586860921,91,07. Конфликт уникальности: параллельное создание с одинаковым именем,409,"Number of samples in transaction : 1, number of failing samples : 1",4 пользователя (параллельный поток) 1-4,,false,,456,522,4,4,null,0,0,0
+1797586860921,91,POST /bookcreatures/new (одинаковое имя conflictName),409,,4 пользователя (параллельный поток) 1-4,text,false,"Только первый поток создаст существо (302), остальные получат ошибку уникальности/конфликта сериализации (409)",456,522,4,4,http://localhost:45629/bookcreatures/new,90,0,0
+1797586860905,137,07. Конфликт уникальности: параллельное создание с одинаковым именем,409,"Number of samples in transaction : 1, number of failing samples : 1",4 пользователя (параллельный поток) 1-3,,false,,456,522,4,4,null,0,0,0
+1797586860921,121,POST /bookcreatures/new (одинаковое имя conflictName),409,,4 пользователя (параллельный поток) 1-3,text,false,"Только первый поток создаст существо (302), остальные получат ошибку уникальности/конфликта сериализации (409)",456,522,4,4,http://localhost:45629/bookcreatures/new,121,0,0
+1797586860965,212,08. Импорт существ из JSON,200,"Number of samples in transaction : 2, number of failing samples : 0",4 пользователя (параллельный поток) 1-1,,true,,22816,1325,4,4,null,0,0,0
+1797586861025,70,POST /import (загрузка import_jmeter.json),302,,4 пользователя (параллельный поток) 1-1,,true,,432,993,4,4,http://localhost:45629/import,70,0,0
+1797586861096,81,GET /import/history (история импорта),200,,4 пользователя (параллельный поток) 1-1,text,true,,22384,332,4,4,http://localhost:45629/import/history,80,0,0
+1797586860986,1008,08. Импорт существ из JSON,200,"Number of samples in transaction : 2, number of failing samples : 0",4 пользователя (параллельный поток) 1-2,,true,,23150,1340,3,3,null,0,0,0
+1797586861825,46,POST /import (загрузка import_jmeter.json),302,,4 пользователя (параллельный поток) 1-2,,true,,432,1008,3,3,http://localhost:45629/import,46,0,0
+1797586861872,122,GET /import/history (история импорта),200,,4 пользователя (параллельный поток) 1-2,text,true,,22718,332,3,3,http://localhost:45629/import/history,118,0,0
+1797586861042,1726,08. Импорт существ из JSON,200,"Number of samples in transaction : 2, number of failing samples : 0",4 пользователя (параллельный поток) 1-3,,true,,23484,1349,2,2,null,0,0,0
+1797586862644,51,POST /import (загрузка import_jmeter.json),302,,4 пользователя (параллельный поток) 1-3,,true,,432,1017,2,2,http://localhost:45629/import,51,0,0
+1797586862696,72,GET /import/history (история импорта),200,,4 пользователя (параллельный поток) 1-3,text,true,,23052,332,2,2,http://localhost:45629/import/history,70,0,0
+1797586861012,2551,08. Импорт существ из JSON,200,"Number of samples in transaction : 2, number of failing samples : 0",4 пользователя (параллельный поток) 1-4,,true,,23818,1334,1,1,null,0,0,0
+1797586863425,62,POST /import (загрузка import_jmeter.json),302,,4 пользователя (параллельный поток) 1-4,,true,,432,1002,1,1,http://localhost:45629/import,62,0,0
+1797586863487,76,GET /import/history (история импорта),200,,4 пользователя (параллельный поток) 1-4,text,true,,23386,332,1,1,http://localhost:45629/import/history,75,0,0
+1797586863566,42,99. Teardown: возврат БД в исходное состояние — SQL,200,DB state reset,99. Teardown: возврат БД в исходное состояние 1-1,text,true,,0,0,1,1,null,0,0,0

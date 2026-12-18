@@ -14,6 +14,176 @@
       <stringProp name="TestPlan.user_define_classpath"></stringProp>
     </TestPlan>
     <hashTree>
+      <SetupThreadGroup guiclass="SetupThreadGroupGui" testclass="SetupThreadGroup" testname="00a. Setup: сброс БД в исходное состояние" enabled="true">
+        <stringProp name="ThreadGroup.comments">Перед тестом удаляет артефакты предыдущих запусков (JMeterTestCreature_*, ConcurrentUniqueName, EditedByUser_*, ConcurrentUpdate_*, JMeter-Import-*, import_history для import_jmeter_t*.json, временные import-файлы) и восстанавливает целевых существ id=2, 4, 10, 17 с version=0. Для id=4 и id=10 город/кольцо не заданы, чтобы удаление было доступно сценарию.</stringProp>
+        <stringProp name="ThreadGroup.num_threads">1</stringProp>
+        <stringProp name="ThreadGroup.ramp_time">0</stringProp>
+        <longProp name="ThreadGroup.start_time">1699900000000</longProp>
+        <longProp name="ThreadGroup.end_time">1699900000000</longProp>
+        <boolProp name="ThreadGroup.scheduler">false</boolProp>
+        <stringProp name="ThreadGroup.duration">0</stringProp>
+        <stringProp name="ThreadGroup.delay">0</stringProp>
+        <boolProp name="ThreadGroup.same_user_on_next_iteration">true</boolProp>
+        <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControllerGui" testclass="LoopController" testname="Loop Controller" enabled="true">
+          <boolProp name="LoopController.continue_forever">false</boolProp>
+          <stringProp name="LoopController.loops">1</stringProp>
+        </elementProp>
+        <elementProp name="ThreadGroup.user_defined_variables" elementType="Arguments" guiclass="ArgumentsPanel" testclass="Arguments" testname="Пользовательские переменные" enabled="true">
+          <collectionProp name="Arguments.arguments"/>
+        </elementProp>
+      </SetupThreadGroup>
+      <hashTree>
+        <JSR223Sampler guiclass="JSR223SamplerGui" testclass="JSR223Sampler" testname="00a. Setup: сброс БД в исходное состояние — SQL" enabled="true">
+          <stringProp name="cacheKey">true</stringProp>
+          <stringProp name="filename"></stringProp>
+          <stringProp name="parameters"></stringProp>
+          <stringProp name="scriptLanguage">groovy</stringProp>
+          <stringProp name="script">import java.util.regex.Matcher
+
+String resetSql = '''
+SET search_path TO s465029;
+BEGIN;
+DELETE FROM book_creature
+ WHERE name LIKE 'JMeterTestCreature_%'
+    OR name = 'ConcurrentUniqueName'
+    OR name LIKE 'EditedByUser_%'
+    OR name LIKE 'ConcurrentUpdate_%'
+    OR name LIKE 'JMeter-Import-%';
+DELETE FROM import_history
+ WHERE filename LIKE 'import_jmeter_t%_%.json';
+INSERT INTO coordinates (id, x, y) VALUES
+    (900002, 10, 20),
+    (900004, 1, 1),
+    (900010, 100, 200),
+    (900017, 10, 20)
+ON CONFLICT (id) DO UPDATE SET x = EXCLUDED.x, y = EXCLUDED.y;
+INSERT INTO book_creature
+    (id, name, coordinates_id, creation_date, age, creature_type,
+     creature_location_id, attack_level, defense_level, ring_id, version)
+VALUES
+    (2, 'Тестовое существо', 900002, DATE '2026-12-06', 25, 'HUMAN', NULL, 50, 30.5, NULL, 0),
+    (4, 'Тест Импорта 2', 900004, DATE '2026-12-06', 10, 'HOBBIT', NULL, 10, NULL, NULL, 0),
+    (10, 'Эльфийская стражница', 900010, DATE '2026-12-06', 150, 'ELF', NULL, 80, 60.0, NULL, 0),
+    (17, 'Кентавр', 900017, DATE '2026-12-06', 25, 'HUMAN', NULL, 50, 30.5, NULL, 0)
+ON CONFLICT (id) DO UPDATE SET
+    name = EXCLUDED.name,
+    coordinates_id = EXCLUDED.coordinates_id,
+    creation_date = EXCLUDED.creation_date,
+    age = EXCLUDED.age,
+    creature_type = EXCLUDED.creature_type,
+    creature_location_id = EXCLUDED.creature_location_id,
+    attack_level = EXCLUDED.attack_level,
+    defense_level = EXCLUDED.defense_level,
+    ring_id = EXCLUDED.ring_id,
+    version = EXCLUDED.version;
+COMMIT;
+'''
+
+File findApplicationProperties() {
+    File dir = new File(System.getProperty('user.dir') ?: '.').getCanonicalFile()
+    for (int i = 0; i &lt; 7 &amp;&amp; dir != null; i++) {
+        File candidate = new File(dir, 'src/main/resources/application.properties')
+        if (candidate.exists()) {
+            return candidate
+        }
+        dir = dir.getParentFile()
+    }
+    return null
+}
+
+String resolvePlaceholder(String raw) {
+    if (raw == null) {
+        return ''
+    }
+    String value = raw.trim()
+    Matcher m = value =~ /^\$\{([^}:]+)(?::(.*))?\}$/
+    if (!m.matches()) {
+        return value
+    }
+    String envName = m.group(1)
+    String envValue = System.getenv(envName)
+    if (envValue == null) {
+        envValue = System.getProperty(envName)
+    }
+    return envValue != null ? envValue : (m.group(2) ?: '')
+}
+
+try {
+    File propsFile = findApplicationProperties()
+    Map cfg = [:]
+    if (propsFile != null) {
+        propsFile.readLines('UTF-8').each { String line -&gt;
+            String t = line.trim()
+            if (t != '' &amp;&amp; !t.startsWith('#') &amp;&amp; t.contains('=')) {
+                int eq = t.indexOf('=')
+                cfg[t.substring(0, eq).trim()] = t.substring(eq + 1).trim()
+            }
+        }
+    }
+
+    String jdbcUrl = resolvePlaceholder(cfg['spring.datasource.url'] ?: System.getenv('DB_URL') ?: '')
+    String dbUser = resolvePlaceholder(cfg['spring.datasource.username'] ?: System.getenv('DB_USERNAME') ?: '')
+    String dbPass = resolvePlaceholder(cfg['spring.datasource.password'] ?: System.getenv('DB_PASSWORD') ?: '')
+    if (jdbcUrl == '' &amp;&amp; propsFile == null) {
+        jdbcUrl = 'jdbc:postgresql://localhost:5432/is_labs'
+        dbUser = System.getenv('DB_USERNAME') ?: 's465029'
+        dbPass = System.getenv('DB_PASSWORD') ?: (System.getenv('PGPASSWORD') ?: '')
+    }
+
+    Matcher urlMatcher = jdbcUrl =~ /^jdbc:postgresql:\/\/([^:\/]+)(?::(\d+))?\/(.+)$/
+    if (!urlMatcher.matches() || dbUser == '' || dbPass == '') {
+        throw new IllegalStateException('Не заданы параметры БД. Запускайте JMeter из каталога репозитория или задайте DB_URL/DB_USERNAME/DB_PASSWORD, файл=' + String.valueOf(propsFile))
+    }
+    String host = urlMatcher.group(1)
+    String port = urlMatcher.group(2) ?: '5432'
+    String db = urlMatcher.group(3)
+    String psql = System.getenv('JMETER_PSQL') ?: 'psql'
+
+    ProcessBuilder pb = new ProcessBuilder([psql, '-h', host, '-p', port, '-U', dbUser, '-d', db, '-X', '-q', '-v', 'ON_ERROR_STOP=1'])
+    pb.environment().put('PGPASSWORD', dbPass)
+    pb.environment().put('PGCONNECT_TIMEOUT', '10')
+    pb.redirectErrorStream(true)
+    Process proc = pb.start()
+    proc.getOutputStream().withWriter('UTF-8') { Writer w -&gt;
+        w.write(resetSql)
+        w.flush()
+    }
+    String output = proc.getText()
+    int exitCode = proc.waitFor()
+
+    if (exitCode != 0) {
+        SampleResult.setSuccessful(false)
+        SampleResult.setResponseCode('500')
+        SampleResult.setResponseMessage('DB reset failed')
+        SampleResult.setResponseData(output, 'UTF-8')
+        log.error('DB reset failed, exit=' + exitCode + ', psql output=' + output)
+    } else {
+        File tmpDir = new File(System.getProperty('java.io.tmpdir'))
+        File[] tmpFiles = tmpDir.listFiles()
+        if (tmpFiles != null) {
+            tmpFiles.each { File f -&gt;
+                if (f.isFile() &amp;&amp; f.getName().startsWith('import_jmeter_t') &amp;&amp; f.getName().endsWith('.json')) {
+                    f.delete()
+                }
+            }
+        }
+        SampleResult.setSuccessful(true)
+        SampleResult.setResponseCode('200')
+        SampleResult.setResponseMessage('DB state reset')
+        SampleResult.setResponseData(output, 'UTF-8')
+        log.info('DB state reset completed')
+    }
+} catch (Throwable t) {
+    SampleResult.setSuccessful(false)
+    SampleResult.setResponseCode('500')
+    SampleResult.setResponseMessage('DB reset failed')
+    SampleResult.setResponseData(String.valueOf(t), 'UTF-8')
+    log.error('DB reset failed', t)
+}</stringProp>
+        </JSR223Sampler>
+        <hashTree/>
+      </hashTree>
+
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="4 пользователя (параллельный поток)" enabled="true">
         <stringProp name="ThreadGroup.comments">Имитирует 4 одновременных пользователя через JWT-токен</stringProp>
         <stringProp name="ThreadGroup.num_threads">4</stringProp>
@@ -685,7 +855,7 @@ vars.put("importMarker", fileName)</stringProp>
             <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="История импорта: файл записан и импортирован успешно" enabled="true">
               <collectionProp name="Asserion.test_strings">
                 <stringProp name="">${importMarker}</stringProp>
-                <stringProp name="">успешно</stringProp>
+                <stringProp name="">Успешно</stringProp>
               </collectionProp>
               <stringProp name="Assertion.custom_message">В истории импорта должна быть запись по import_jmeter.json со статусом «успешно»</stringProp>
               <stringProp name="Assertion.test_field">Assertion.response_data</stringProp>
@@ -711,6 +881,175 @@ vars.put("importMarker", fileName)</stringProp>
         <ResultCollector guiclass="AggregateReportGui" testclass="ResultCollector" testname="Агрегированный отчёт" enabled="true">
           <collectionProp name="ResultCollector.results"/>
         </ResultCollector>
+        <hashTree/>
+      </hashTree>
+      <PostThreadGroup guiclass="PostThreadGroupGui" testclass="PostThreadGroup" testname="99. Teardown: возврат БД в исходное состояние" enabled="true">
+        <stringProp name="ThreadGroup.comments">После теста выполняет тот же идемпотентный сброс: удаляет артефакты теста и восстанавливает существ id=2, 4, 10, 17 с version=0, чтобы следующий запуск был повторяемым.</stringProp>
+        <stringProp name="ThreadGroup.num_threads">1</stringProp>
+        <stringProp name="ThreadGroup.ramp_time">0</stringProp>
+        <longProp name="ThreadGroup.start_time">1699900000000</longProp>
+        <longProp name="ThreadGroup.end_time">1699900000000</longProp>
+        <boolProp name="ThreadGroup.scheduler">false</boolProp>
+        <stringProp name="ThreadGroup.duration">0</stringProp>
+        <stringProp name="ThreadGroup.delay">0</stringProp>
+        <boolProp name="ThreadGroup.same_user_on_next_iteration">true</boolProp>
+        <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControllerGui" testclass="LoopController" testname="Loop Controller" enabled="true">
+          <boolProp name="LoopController.continue_forever">false</boolProp>
+          <stringProp name="LoopController.loops">1</stringProp>
+        </elementProp>
+        <elementProp name="ThreadGroup.user_defined_variables" elementType="Arguments" guiclass="ArgumentsPanel" testclass="Arguments" testname="Пользовательские переменные" enabled="true">
+          <collectionProp name="Arguments.arguments"/>
+        </elementProp>
+      </PostThreadGroup>
+      <hashTree>
+        <JSR223Sampler guiclass="JSR223SamplerGui" testclass="JSR223Sampler" testname="99. Teardown: возврат БД в исходное состояние — SQL" enabled="true">
+          <stringProp name="cacheKey">true</stringProp>
+          <stringProp name="filename"></stringProp>
+          <stringProp name="parameters"></stringProp>
+          <stringProp name="scriptLanguage">groovy</stringProp>
+          <stringProp name="script">import java.util.regex.Matcher
+
+String resetSql = '''
+SET search_path TO s465029;
+BEGIN;
+DELETE FROM book_creature
+ WHERE name LIKE 'JMeterTestCreature_%'
+    OR name = 'ConcurrentUniqueName'
+    OR name LIKE 'EditedByUser_%'
+    OR name LIKE 'ConcurrentUpdate_%'
+    OR name LIKE 'JMeter-Import-%';
+DELETE FROM import_history
+ WHERE filename LIKE 'import_jmeter_t%_%.json';
+INSERT INTO coordinates (id, x, y) VALUES
+    (900002, 10, 20),
+    (900004, 1, 1),
+    (900010, 100, 200),
+    (900017, 10, 20)
+ON CONFLICT (id) DO UPDATE SET x = EXCLUDED.x, y = EXCLUDED.y;
+INSERT INTO book_creature
+    (id, name, coordinates_id, creation_date, age, creature_type,
+     creature_location_id, attack_level, defense_level, ring_id, version)
+VALUES
+    (2, 'Тестовое существо', 900002, DATE '2026-12-06', 25, 'HUMAN', NULL, 50, 30.5, NULL, 0),
+    (4, 'Тест Импорта 2', 900004, DATE '2026-12-06', 10, 'HOBBIT', NULL, 10, NULL, NULL, 0),
+    (10, 'Эльфийская стражница', 900010, DATE '2026-12-06', 150, 'ELF', NULL, 80, 60.0, NULL, 0),
+    (17, 'Кентавр', 900017, DATE '2026-12-06', 25, 'HUMAN', NULL, 50, 30.5, NULL, 0)
+ON CONFLICT (id) DO UPDATE SET
+    name = EXCLUDED.name,
+    coordinates_id = EXCLUDED.coordinates_id,
+    creation_date = EXCLUDED.creation_date,
+    age = EXCLUDED.age,
+    creature_type = EXCLUDED.creature_type,
+    creature_location_id = EXCLUDED.creature_location_id,
+    attack_level = EXCLUDED.attack_level,
+    defense_level = EXCLUDED.defense_level,
+    ring_id = EXCLUDED.ring_id,
+    version = EXCLUDED.version;
+COMMIT;
+'''
+
+File findApplicationProperties() {
+    File dir = new File(System.getProperty('user.dir') ?: '.').getCanonicalFile()
+    for (int i = 0; i &lt; 7 &amp;&amp; dir != null; i++) {
+        File candidate = new File(dir, 'src/main/resources/application.properties')
+        if (candidate.exists()) {
+            return candidate
+        }
+        dir = dir.getParentFile()
+    }
+    return null
+}
+
+String resolvePlaceholder(String raw) {
+    if (raw == null) {
+        return ''
+    }
+    String value = raw.trim()
+    Matcher m = value =~ /^\$\{([^}:]+)(?::(.*))?\}$/
+    if (!m.matches()) {
+        return value
+    }
+    String envName = m.group(1)
+    String envValue = System.getenv(envName)
+    if (envValue == null) {
+        envValue = System.getProperty(envName)
+    }
+    return envValue != null ? envValue : (m.group(2) ?: '')
+}
+
+try {
+    File propsFile = findApplicationProperties()
+    Map cfg = [:]
+    if (propsFile != null) {
+        propsFile.readLines('UTF-8').each { String line -&gt;
+            String t = line.trim()
+            if (t != '' &amp;&amp; !t.startsWith('#') &amp;&amp; t.contains('=')) {
+                int eq = t.indexOf('=')
+                cfg[t.substring(0, eq).trim()] = t.substring(eq + 1).trim()
+            }
+        }
+    }
+
+    String jdbcUrl = resolvePlaceholder(cfg['spring.datasource.url'] ?: System.getenv('DB_URL') ?: '')
+    String dbUser = resolvePlaceholder(cfg['spring.datasource.username'] ?: System.getenv('DB_USERNAME') ?: '')
+    String dbPass = resolvePlaceholder(cfg['spring.datasource.password'] ?: System.getenv('DB_PASSWORD') ?: '')
+    if (jdbcUrl == '' &amp;&amp; propsFile == null) {
+        jdbcUrl = 'jdbc:postgresql://localhost:5432/is_labs'
+        dbUser = System.getenv('DB_USERNAME') ?: 's465029'
+        dbPass = System.getenv('DB_PASSWORD') ?: (System.getenv('PGPASSWORD') ?: '')
+    }
+
+    Matcher urlMatcher = jdbcUrl =~ /^jdbc:postgresql:\/\/([^:\/]+)(?::(\d+))?\/(.+)$/
+    if (!urlMatcher.matches() || dbUser == '' || dbPass == '') {
+        throw new IllegalStateException('Не заданы параметры БД. Запускайте JMeter из каталога репозитория или задайте DB_URL/DB_USERNAME/DB_PASSWORD, файл=' + String.valueOf(propsFile))
+    }
+    String host = urlMatcher.group(1)
+    String port = urlMatcher.group(2) ?: '5432'
+    String db = urlMatcher.group(3)
+    String psql = System.getenv('JMETER_PSQL') ?: 'psql'
+
+    ProcessBuilder pb = new ProcessBuilder([psql, '-h', host, '-p', port, '-U', dbUser, '-d', db, '-X', '-q', '-v', 'ON_ERROR_STOP=1'])
+    pb.environment().put('PGPASSWORD', dbPass)
+    pb.environment().put('PGCONNECT_TIMEOUT', '10')
+    pb.redirectErrorStream(true)
+    Process proc = pb.start()
+    proc.getOutputStream().withWriter('UTF-8') { Writer w -&gt;
+        w.write(resetSql)
+        w.flush()
+    }
+    String output = proc.getText()
+    int exitCode = proc.waitFor()
+
+    if (exitCode != 0) {
+        SampleResult.setSuccessful(false)
+        SampleResult.setResponseCode('500')
+        SampleResult.setResponseMessage('DB reset failed')
+        SampleResult.setResponseData(output, 'UTF-8')
+        log.error('DB reset failed, exit=' + exitCode + ', psql output=' + output)
+    } else {
+        File tmpDir = new File(System.getProperty('java.io.tmpdir'))
+        File[] tmpFiles = tmpDir.listFiles()
+        if (tmpFiles != null) {
+            tmpFiles.each { File f -&gt;
+                if (f.isFile() &amp;&amp; f.getName().startsWith('import_jmeter_t') &amp;&amp; f.getName().endsWith('.json')) {
+                    f.delete()
+                }
+            }
+        }
+        SampleResult.setSuccessful(true)
+        SampleResult.setResponseCode('200')
+        SampleResult.setResponseMessage('DB state reset')
+        SampleResult.setResponseData(output, 'UTF-8')
+        log.info('DB state reset completed')
+    }
+} catch (Throwable t) {
+    SampleResult.setSuccessful(false)
+    SampleResult.setResponseCode('500')
+    SampleResult.setResponseMessage('DB reset failed')
+    SampleResult.setResponseData(String.valueOf(t), 'UTF-8')
+    log.error('DB reset failed', t)
+}</stringProp>
+        </JSR223Sampler>
         <hashTree/>
       </hashTree>
     </hashTree>

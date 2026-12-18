@@ -16,11 +16,14 @@ import com.itmo.lab2.repository.ImportHistoryRepository;
 import com.itmo.lab2.repository.MagicCityRepository;
 import com.itmo.lab2.repository.RingRepository;
 import com.itmo.lab2.repository.UserRepository;
+import com.itmo.lab2.exception.ConcurrencyFailures;
+import com.itmo.lab2.exception.ConflictException;
 import com.itmo.lab2.exception.EntityNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Isolation;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -32,12 +35,18 @@ import java.util.stream.Collectors;
 
 /**
  * Сервис импорта существ из JSON-файла.
- * Весь импорт выполняется в одной транзакции: при любой ошибке откатываются все созданные объекты.
- * Транзакция уровня {@code SERIALIZABLE}: при одновременном импорте одного и того же файла
- * (одни и те же имена существ) проверка ограничений уникальности бизнес-логики
- * ({@code existsDuplicate/existsByName}) и INSERT выполняются атомарно — победившая транзакция
- * коммитится, конкурирующие получают ошибку сериализации (SQLState 40001) → 409 Conflict,
- * как и при создании существ через форму (см. BookCreatureService).
+ * <p>
+ * Разбор файла, валидация, создание существ и запись истории импорта выполняются
+ * в одной транзакции уровня {@code SERIALIZABLE} (см. {@link #importFromFile}):
+ * при ошибке создания откатываются все созданные объекты. Одновременные HTTP-запросы
+ * импорта дополнительно сериализует {@code ImportLockFilter}: пока идёт первый
+ * запрос, остальные получают {@code 409 Conflict} ещё до сервиса, независимо от
+ * того, одинаковые или разные сущности содержат параллельные файлы. Конфликты
+ * сериализации внутри транзакции также превращаются для клиента в {@code 409 Conflict},
+ * как и при создании существ через форму (см. BookCreatureService). Запись о неудачном
+ * импорте делается после отката отдельной транзакцией репозитория истории:
+ * внутри откатываемой транзакции это было невозможно (транзакция уже aborted,
+ * и повторный INSERT маскировал исходный конфликт ошибкой 500).
  */
 @Service
 public class ImportService {
@@ -63,43 +72,75 @@ public class ImportService {
     @Autowired
     private ImportHistoryRepository historyRepository;
 
+    @Autowired
+    private PlatformTransactionManager transactionManager;
+
     /**
      * Импортирует существ из загруженного файла.
+     * <p>
+     * Параллельные импорты обрабатываются как конкурирующие транзакции: первая
+     * зафиксированная транзакция создаёт существ и запись {@code SUCCESS} в истории,
+     * остальные откатываются целиком (ни одно существо не создаётся), записывают
+     * {@code FAILED} отдельной транзакцией и получают {@code 409 Conflict}.
+     *
      * @param file файл с JSON-массивом существ
      * @param user пользователь, запустивший импорт
-     * @return результат импорта (количество добавленных, статус, сообщение об ошибке)
+     * @return результат импорта (количество добавленных, статус, сообщение об ошибке);
+     *         при конфликте сериализации выбрасывается {@link ConflictException} (409)
      */
-    @Transactional(isolation = Isolation.SERIALIZABLE)
     public ImportResult importFromFile(MultipartFile file, User user) {
         String filename = file.getOriginalFilename();
-        List<ImportCreatureDto> dtos;
-        try {
-            dtos = objectMapper.readValue(file.getInputStream(),
-                    objectMapper.getTypeFactory().constructCollectionType(List.class, ImportCreatureDto.class));
-        } catch (IOException e) {
-            saveHistory(user, ImportHistory.Status.FAILED, filename, 0, "Ошибка чтения файла: " + e.getMessage());
-            return new ImportResult(false, 0, "Ошибка чтения файла: " + e.getMessage());
-        }
 
-        List<String> errors = validateDtos(dtos);
-        if (!errors.isEmpty()) {
-            String errorMsg = "Ошибки валидации: " + String.join("; ", errors);
-            saveHistory(user, ImportHistory.Status.FAILED, filename, 0, errorMsg);
-            return new ImportResult(false, 0, errorMsg);
-        }
-
-        int imported = 0;
+        // Вся операция импорта (разбор, валидация, создание существ, запись истории)
+        // выполняется в одной SERIALIZABLE-транзакции. Одновременно идущие
+        // HTTP-запросы сериализует ImportLockFilter (advisory-lock на весь запрос):
+        // обрабатывается только первый, остальные получают 409 ещё до сервиса.
+        TransactionTemplate template = new TransactionTemplate(transactionManager);
+        template.setIsolationLevel(TransactionDefinition.ISOLATION_SERIALIZABLE);
         try {
-            for (ImportCreatureDto dto : dtos) {
-                createCreatureFromDto(dto);
-                imported++;
+            return template.execute(status -> {
+                List<ImportCreatureDto> dtos;
+                try {
+                    dtos = objectMapper.readValue(file.getInputStream(),
+                            objectMapper.getTypeFactory().constructCollectionType(List.class, ImportCreatureDto.class));
+                } catch (IOException e) {
+                    saveHistory(user, ImportHistory.Status.FAILED, filename, 0, "Ошибка чтения файла: " + e.getMessage());
+                    return new ImportResult(false, 0, "Ошибка чтения файла: " + e.getMessage());
+                }
+
+                List<String> errors = validateDtos(dtos);
+                if (!errors.isEmpty()) {
+                    String errorMsg = "Ошибки валидации: " + String.join("; ", errors);
+                    saveHistory(user, ImportHistory.Status.FAILED, filename, 0, errorMsg);
+                    return new ImportResult(false, 0, errorMsg);
+                }
+
+                int imported = 0;
+                for (ImportCreatureDto dto : dtos) {
+                    createCreatureFromDto(dto);
+                    imported++;
+                }
+                saveHistory(user, ImportHistory.Status.SUCCESS, filename, imported, null);
+                return new ImportResult(true, imported, "Импорт завершён успешно. Добавлено объектов: " + imported);
+            });
+        } catch (RuntimeException e) {
+            // Транзакция импорта уже откатилась шаблоном. Историю неудачи пишем
+            // отдельной транзакцией репозитория: внутри откатываемой транзакции
+            // это невозможно (PostgreSQL: current transaction is aborted).
+            try {
+                saveHistory(user, ImportHistory.Status.FAILED, filename, 0, "Ошибка импорта: " + e.getMessage());
+            } catch (RuntimeException ignored) {
+                // Не маскируем исходную ошибку ошибкой записи истории.
             }
-            saveHistory(user, ImportHistory.Status.SUCCESS, filename, imported, null);
-            return new ImportResult(true, imported, "Импорт завершён успешно. Добавлено объектов: " + imported);
-        } catch (Exception e) {
-            // Транзакция будет откатана автоматически благодаря @Transactional
-            saveHistory(user, ImportHistory.Status.FAILED, filename, imported, "Ошибка импорта: " + e.getMessage());
-            return new ImportResult(false, imported, "Ошибка импорта: " + e.getMessage());
+            if (e instanceof ConflictException conflict) {
+                throw conflict;
+            }
+            if (ConcurrencyFailures.isConflict(e)) {
+                throw new ConflictException("Импорт отклонён: параллельная операция уже выполнена "
+                        + "(ошибка сериализации), дублирующиеся существа не созданы. "
+                        + "Обновите страницу и повторите при необходимости.");
+            }
+            throw e;
         }
     }
 
