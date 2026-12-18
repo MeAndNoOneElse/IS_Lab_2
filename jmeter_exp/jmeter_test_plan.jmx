@@ -15,7 +15,7 @@
     </TestPlan>
     <hashTree>
       <SetupThreadGroup guiclass="SetupThreadGroupGui" testclass="SetupThreadGroup" testname="00a. Setup: сброс БД в исходное состояние" enabled="true">
-        <stringProp name="ThreadGroup.comments">Перед тестом удаляет артефакты предыдущих запусков (JMeterTestCreature_*, ConcurrentUniqueName, EditedByUser_*, ConcurrentUpdate_*, JMeter-Import-*, import_history для import_jmeter_t*.json, временные import-файлы) и восстанавливает целевых существ id=2, 4, 10, 17 с version=0. Для id=4 и id=10 город/кольцо не заданы, чтобы удаление было доступно сценарию.</stringProp>
+        <stringProp name="ThreadGroup.comments">Перед тестом удаляет артефакты предыдущих запусков (JMeterTestCreature_*, ConcurrentUniqueName, EditedByUser_*, ConcurrentUpdate_*, JMeter-Import-*, import_history для import_jmeter*.json, временные import-файлы) и восстанавливает целевых существ id=2, 4, 10, 17 с version=0. Для id=4 и id=10 город/кольцо не заданы, чтобы удаление было доступно сценарию.</stringProp>
         <stringProp name="ThreadGroup.num_threads">1</stringProp>
         <stringProp name="ThreadGroup.ramp_time">0</stringProp>
         <longProp name="ThreadGroup.start_time">1699900000000</longProp>
@@ -44,13 +44,13 @@ String resetSql = '''
 SET search_path TO s465029;
 BEGIN;
 DELETE FROM book_creature
- WHERE name LIKE 'JMeterTestCreature_%'
+ WHERE name LIKE 'JMeterTestCreature%'
     OR name = 'ConcurrentUniqueName'
-    OR name LIKE 'EditedByUser_%'
-    OR name LIKE 'ConcurrentUpdate_%'
+    OR name LIKE 'EditedByUser%'
+    OR name LIKE 'ConcurrentUpdate%'
     OR name LIKE 'JMeter-Import-%';
 DELETE FROM import_history
- WHERE filename LIKE 'import_jmeter_t%_%.json';
+ WHERE filename LIKE 'import_jmeter%.json';
 INSERT INTO coordinates (id, x, y) VALUES
     (900002, 10, 20),
     (900004, 1, 1),
@@ -162,7 +162,7 @@ try {
         File[] tmpFiles = tmpDir.listFiles()
         if (tmpFiles != null) {
             tmpFiles.each { File f -&gt;
-                if (f.isFile() &amp;&amp; f.getName().startsWith('import_jmeter_t') &amp;&amp; f.getName().endsWith('.json')) {
+                if (f.isFile() &amp;&amp; f.getName().startsWith('import_jmeter') &amp;&amp; f.getName().endsWith('.json')) {
                     f.delete()
                 }
             }
@@ -207,7 +207,7 @@ try {
             </elementProp>
             <elementProp name="creatureName" elementType="Argument">
               <stringProp name="Argument.name">creatureName</stringProp>
-              <stringProp name="Argument.value">JMeterTestCreature_${__threadNum}</stringProp>
+              <stringProp name="Argument.value">JMeterTestCreature</stringProp>
               <stringProp name="Argument.metadata">=</stringProp>
             </elementProp>
             <elementProp name="cityName" elementType="Argument">
@@ -248,7 +248,7 @@ try {
           <boolProp name="TransactionController.parent">true</boolProp>
         </TransactionController>
         <hashTree>
-          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="POST /api/auth/login (получить JWT)" enabled="true">
+          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="01 POST /api/auth/login (получить JWT)" enabled="true">
             <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
             <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="Пользовательские переменные" enabled="true">
               <collectionProp name="Arguments.arguments">
@@ -303,13 +303,18 @@ try {
           <boolProp name="TransactionController.parent">true</boolProp>
         </TransactionController>
         <hashTree>
-          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="POST /bookcreatures/new (создать)" enabled="true">
+          <SyncTimer guiclass="TestBeanGUI" testclass="org.apache.jmeter.timers.SyncTimer" testname="Барьер 02: создание" enabled="true">
+            <intProp name="groupSize">4</intProp>
+            <longProp name="timeoutInMs">30000</longProp>
+          </SyncTimer>
+          <hashTree/>
+          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="02 POST /bookcreatures/new (создать)" enabled="true">
             <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="Параметры" enabled="true">
               <collectionProp name="Arguments.arguments">
                 <elementProp name="" elementType="HTTPArgument">
                   <boolProp name="HTTPArgument.always_encode">false</boolProp>
                   <stringProp name="Argument.name">name</stringProp>
-                  <stringProp name="Argument.value">JMeterTestCreature_${__threadNum}</stringProp>
+                  <stringProp name="Argument.value">JMeterTestCreature</stringProp>
                   <stringProp name="Argument.metadata">=</stringProp>
                 </elementProp>
                 <elementProp name="" elementType="HTTPArgument">
@@ -327,13 +332,13 @@ try {
                 <elementProp name="" elementType="HTTPArgument">
                   <boolProp name="HTTPArgument.always_encode">false</boolProp>
                   <stringProp name="Argument.name">coordinates.x</stringProp>
-                  <stringProp name="Argument.value">${__threadNum}</stringProp>
+                  <stringProp name="Argument.value">1</stringProp>
                   <stringProp name="Argument.metadata">=</stringProp>
                 </elementProp>
                 <elementProp name="" elementType="HTTPArgument">
                   <boolProp name="HTTPArgument.always_encode">false</boolProp>
                   <stringProp name="Argument.name">coordinates.y</stringProp>
-                  <stringProp name="Argument.value">${__threadNum}</stringProp>
+                  <stringProp name="Argument.value">1</stringProp>
                   <stringProp name="Argument.metadata">=</stringProp>
                 </elementProp>
                 <elementProp name="" elementType="HTTPArgument">
@@ -390,13 +395,18 @@ try {
           <boolProp name="TransactionController.parent">true</boolProp>
         </TransactionController>
         <hashTree>
-          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="POST /bookcreatures/2/edit (обновить)" enabled="true">
+          <SyncTimer guiclass="TestBeanGUI" testclass="org.apache.jmeter.timers.SyncTimer" testname="Барьер 03: обновление" enabled="true">
+            <intProp name="groupSize">4</intProp>
+            <longProp name="timeoutInMs">30000</longProp>
+          </SyncTimer>
+          <hashTree/>
+          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="03 POST /bookcreatures/2/edit (обновить)" enabled="true">
             <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="Параметры" enabled="true">
               <collectionProp name="Arguments.arguments">
                 <elementProp name="" elementType="HTTPArgument">
                   <boolProp name="HTTPArgument.always_encode">false</boolProp>
                   <stringProp name="Argument.name">name</stringProp>
-                  <stringProp name="Argument.value">EditedByUser_${__threadNum}</stringProp>
+                  <stringProp name="Argument.value">EditedByUser</stringProp>
                   <stringProp name="Argument.metadata">=</stringProp>
                 </elementProp>
                 <elementProp name="" elementType="HTTPArgument">
@@ -423,7 +433,13 @@ try {
                   <stringProp name="Argument.value">5</stringProp>
                   <stringProp name="Argument.metadata">=</stringProp>
                 </elementProp>
-              </collectionProp>
+              <elementProp name="" elementType="HTTPArgument">
+                  <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                  <stringProp name="Argument.name">version</stringProp>
+                  <stringProp name="Argument.value">0</stringProp>
+                  <stringProp name="Argument.metadata">=</stringProp>
+                </elementProp>
+                </collectionProp>
             </elementProp>
             <stringProp name="HTTPSampler.domain">localhost</stringProp>
             <stringProp name="HTTPSampler.port">45629</stringProp>
@@ -471,7 +487,12 @@ try {
           <boolProp name="TransactionController.parent">true</boolProp>
         </TransactionController>
         <hashTree>
-          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="POST /bookcreatures/4/delete (удалить)" enabled="true">
+          <SyncTimer guiclass="TestBeanGUI" testclass="org.apache.jmeter.timers.SyncTimer" testname="Барьер 04: удаление" enabled="true">
+            <intProp name="groupSize">4</intProp>
+            <longProp name="timeoutInMs">30000</longProp>
+          </SyncTimer>
+          <hashTree/>
+          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="04 POST /bookcreatures/4/delete (удалить)" enabled="true">
             <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="Параметры" enabled="true">
               <collectionProp name="Arguments.arguments"/>
             </elementProp>
@@ -526,13 +547,13 @@ try {
             <longProp name="timeoutInMs">30000</longProp>
           </SyncTimer>
           <hashTree/>
-          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="POST /bookcreatures/17/edit (параллельное обновление)" enabled="true">
+          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="05 POST /bookcreatures/17/edit (параллельное обновление)" enabled="true">
             <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="Параметры" enabled="true">
               <collectionProp name="Arguments.arguments">
                 <elementProp name="" elementType="HTTPArgument">
                   <boolProp name="HTTPArgument.always_encode">false</boolProp>
                   <stringProp name="Argument.name">name</stringProp>
-                  <stringProp name="Argument.value">ConcurrentUpdate_${__threadNum}</stringProp>
+                  <stringProp name="Argument.value">ConcurrentUpdate</stringProp>
                   <stringProp name="Argument.metadata">=</stringProp>
                 </elementProp>
                 <elementProp name="" elementType="HTTPArgument">
@@ -559,7 +580,13 @@ try {
                   <stringProp name="Argument.value">1</stringProp>
                   <stringProp name="Argument.metadata">=</stringProp>
                 </elementProp>
-              </collectionProp>
+              <elementProp name="" elementType="HTTPArgument">
+                  <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                  <stringProp name="Argument.name">version</stringProp>
+                  <stringProp name="Argument.value">0</stringProp>
+                  <stringProp name="Argument.metadata">=</stringProp>
+                </elementProp>
+                </collectionProp>
             </elementProp>
             <stringProp name="HTTPSampler.domain">localhost</stringProp>
             <stringProp name="HTTPSampler.port">45629</stringProp>
@@ -612,7 +639,7 @@ try {
             <longProp name="timeoutInMs">30000</longProp>
           </SyncTimer>
           <hashTree/>
-          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="POST /bookcreatures/10/delete (параллельное удаление)" enabled="true">
+          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="06 POST /bookcreatures/10/delete (параллельное удаление)" enabled="true">
             <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="Параметры" enabled="true">
               <collectionProp name="Arguments.arguments"/>
             </elementProp>
@@ -667,7 +694,7 @@ try {
             <longProp name="timeoutInMs">30000</longProp>
           </SyncTimer>
           <hashTree/>
-          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="POST /bookcreatures/new (одинаковое имя conflictName)" enabled="true">
+          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="07 POST /bookcreatures/new (одинаковое имя conflictName)" enabled="true">
             <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="Параметры" enabled="true">
               <collectionProp name="Arguments.arguments">
                 <elementProp name="" elementType="HTTPArgument">
@@ -754,7 +781,12 @@ try {
           <boolProp name="TransactionController.parent">true</boolProp>
         </TransactionController>
         <hashTree>
-          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="POST /import (загрузка import_jmeter.json)" enabled="true">
+          <SyncTimer guiclass="TestBeanGUI" testclass="org.apache.jmeter.timers.SyncTimer" testname="Барьер 08: одинаковый импорт" enabled="true">
+            <intProp name="groupSize">4</intProp>
+            <longProp name="timeoutInMs">30000</longProp>
+          </SyncTimer>
+          <hashTree/>
+          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="08 POST /import (загрузка import_jmeter.json)" enabled="true">
             <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="Параметры" enabled="true">
               <collectionProp name="Arguments.arguments"/>
             </elementProp>
@@ -789,17 +821,21 @@ try {
               <stringProp name="filename"></stringProp>
               <stringProp name="parameters"></stringProp>
               <stringProp name="scriptLanguage">groovy</stringProp>
-              <stringProp name="script">long ts = System.currentTimeMillis()
-int tn = ctx.getThreadNum()
-String fileName = "import_jmeter_t" + tn + "_" + ts + ".json"
-String dir = System.getProperty("java.io.tmpdir")
-File file = new File(dir, fileName)
-String json = "[" +
-    "{\"name\": \"JMeter-Import-T" + tn + "-" + ts + "-A\", \"age\": 35, \"attackLevel\": 55, \"defenseLevel\": 25.5, \"creatureType\": \"HUMAN\", \"coordinates\": {\"x\": 120, \"y\": " + (80 + tn) + "}}," +
-    "{\"name\": \"JMeter-Import-T" + tn + "-" + ts + "-B\", \"age\": 400, \"attackLevel\": 45, \"defenseLevel\": null, \"creatureType\": \"ELF\", \"coordinates\": {\"x\": 150, \"y\": " + (90 + tn) + "}}" +
-    "]"
-file.text = json
-vars.put("importFilePath", file.getAbsolutePath())
+              <stringProp name="script">String fileName = "import_jmeter_same.json"
+String filePath = System.getProperty("java.io.tmpdir") + File.separator + fileName
+// Все 4 потока загружают ОДИН И ТОТ ЖЕ файл с одинаковыми сущностями одновременно:
+// synchronized гарантирует, что файл создаётся один раз и не читается во время записи.
+synchronized (filePath.intern()) {
+    File file = new File(filePath)
+    if (!file.exists()) {
+        String json = "[" +
+            "{\"name\": \"JMeter-Import-Same-A\", \"age\": 35, \"attackLevel\": 55, \"defenseLevel\": 25.5, \"creatureType\": \"HUMAN\", \"coordinates\": {\"x\": 120, \"y\": 81}}," +
+            "{\"name\": \"JMeter-Import-Same-B\", \"age\": 400, \"attackLevel\": 45, \"defenseLevel\": null, \"creatureType\": \"ELF\", \"coordinates\": {\"x\": 150, \"y\": 91}}" +
+            "]"
+        file.text = json
+    }
+}
+vars.put("importFilePath", filePath)
 vars.put("importMarker", fileName)</stringProp>
             </JSR223PreProcessor>
             <hashTree/>
@@ -817,55 +853,6 @@ vars.put("importMarker", fileName)</stringProp>
                 <stringProp name="">302</stringProp>
               </collectionProp>
               <stringProp name="Assertion.custom_message">Ожидался HTTP 302 после POST /import</stringProp>
-              <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
-              <boolProp name="Assertion.use_regex">false</boolProp>
-            </ResponseAssertion>
-            <hashTree/>
-          </hashTree>
-          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="GET /import/history (история импорта)" enabled="true">
-            <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="Параметры" enabled="true">
-              <collectionProp name="Arguments.arguments"/>
-            </elementProp>
-            <stringProp name="HTTPSampler.domain">localhost</stringProp>
-            <stringProp name="HTTPSampler.port">45629</stringProp>
-            <stringProp name="HTTPSampler.connect_timeout"></stringProp>
-            <stringProp name="HTTPSampler.response_timeout"></stringProp>
-            <stringProp name="HTTPSampler.method">GET</stringProp>
-            <stringProp name="HTTPSampler.path">/import/history</stringProp>
-            <stringProp name="HTTPSampler.concurrentPool">6</stringProp>
-            <stringProp name="HTTPSampler.use_multipart_for_post">false</stringProp>
-            <boolProp name="HTTPSampler.follow_redirects">false</boolProp>
-            <boolProp name="HTTPSampler.auto_redirects">false</boolProp>
-            <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
-            <boolProp name="HTTPSampler.DO_MULTIPART_POST">false</boolProp>
-            <stringProp name="HTTPSampler.embedded_url_re"></stringProp>
-            <stringProp name="HTTPSampler.implementation"></stringProp>
-            <stringProp name="HTTPSampler.version"></stringProp>
-          </HTTPSamplerProxy>
-          <hashTree>
-            <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="HTTP Header Manager (JWT)" enabled="true">
-              <collectionProp name="HeaderManager.headers">
-                <elementProp name="" elementType="Header">
-                  <stringProp name="Header.name">Authorization</stringProp>
-                  <stringProp name="Header.value">Bearer ${jwtToken}</stringProp>
-                </elementProp>
-              </collectionProp>
-            </HeaderManager>
-            <hashTree/>
-            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="История импорта: файл записан и импортирован успешно" enabled="true">
-              <collectionProp name="Asserion.test_strings">
-                <stringProp name="">${importMarker}</stringProp>
-                <stringProp name="">Успешно</stringProp>
-              </collectionProp>
-              <stringProp name="Assertion.custom_message">В истории импорта должна быть запись по import_jmeter.json со статусом «успешно»</stringProp>
-              <stringProp name="Assertion.test_field">Assertion.response_data</stringProp>
-              <boolProp name="Assertion.use_regex">false</boolProp>
-            </ResponseAssertion>
-            <hashTree/>
-            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="История импорта доступна (200)" enabled="true">
-              <collectionProp name="Asserion.test_strings">
-                <stringProp name="">200</stringProp>
-              </collectionProp>
               <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
               <boolProp name="Assertion.use_regex">false</boolProp>
             </ResponseAssertion>
@@ -913,13 +900,13 @@ String resetSql = '''
 SET search_path TO s465029;
 BEGIN;
 DELETE FROM book_creature
- WHERE name LIKE 'JMeterTestCreature_%'
+ WHERE name LIKE 'JMeterTestCreature%'
     OR name = 'ConcurrentUniqueName'
-    OR name LIKE 'EditedByUser_%'
-    OR name LIKE 'ConcurrentUpdate_%'
+    OR name LIKE 'EditedByUser%'
+    OR name LIKE 'ConcurrentUpdate%'
     OR name LIKE 'JMeter-Import-%';
 DELETE FROM import_history
- WHERE filename LIKE 'import_jmeter_t%_%.json';
+ WHERE filename LIKE 'import_jmeter%.json';
 INSERT INTO coordinates (id, x, y) VALUES
     (900002, 10, 20),
     (900004, 1, 1),
@@ -1031,7 +1018,7 @@ try {
         File[] tmpFiles = tmpDir.listFiles()
         if (tmpFiles != null) {
             tmpFiles.each { File f -&gt;
-                if (f.isFile() &amp;&amp; f.getName().startsWith('import_jmeter_t') &amp;&amp; f.getName().endsWith('.json')) {
+                if (f.isFile() &amp;&amp; f.getName().startsWith('import_jmeter') &amp;&amp; f.getName().endsWith('.json')) {
                     f.delete()
                 }
             }

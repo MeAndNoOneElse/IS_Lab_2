@@ -1,0 +1,1057 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jmeterTestPlan version="1.2" properties="5.0" jmeter="5.6.3">
+  <hashTree>
+    <TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="IS Lab2 — JMeter тест изоляции транзакций и ограничений уникальности" enabled="true">
+      <stringProp name="TestPlan.comments">Тестовый план для проверки:
+1. Изоляции транзакций при одновременной работе 4 пользователей
+2. Ограничений уникальности на уровне бизнес-логики (имя существа, название города)
+3. Операций: создание, редактирование, удаление, импорт</stringProp>
+      <boolProp name="TestPlan.functional_mode">false</boolProp>
+      <boolProp name="TestPlan.serialize_threadgroups">false</boolProp>
+      <elementProp name="TestPlan.user_defined_variables" elementType="Arguments" guiclass="ArgumentsPanel" testclass="Arguments" testname="Пользовательские переменные" enabled="true">
+        <collectionProp name="Arguments.arguments"/>
+      </elementProp>
+      <stringProp name="TestPlan.user_define_classpath"></stringProp>
+    </TestPlan>
+    <hashTree>
+      <SetupThreadGroup guiclass="SetupThreadGroupGui" testclass="SetupThreadGroup" testname="00a. Setup: сброс БД в исходное состояние" enabled="true">
+        <stringProp name="ThreadGroup.comments">Перед тестом удаляет артефакты предыдущих запусков (JMeterTestCreature_*, ConcurrentUniqueName, EditedByUser_*, ConcurrentUpdate_*, JMeter-Import-*, import_history для import_jmeter_t*.json, временные import-файлы) и восстанавливает целевых существ id=2, 4, 10, 17 с version=0. Для id=4 и id=10 город/кольцо не заданы, чтобы удаление было доступно сценарию.</stringProp>
+        <stringProp name="ThreadGroup.num_threads">1</stringProp>
+        <stringProp name="ThreadGroup.ramp_time">0</stringProp>
+        <longProp name="ThreadGroup.start_time">1699900000000</longProp>
+        <longProp name="ThreadGroup.end_time">1699900000000</longProp>
+        <boolProp name="ThreadGroup.scheduler">false</boolProp>
+        <stringProp name="ThreadGroup.duration">0</stringProp>
+        <stringProp name="ThreadGroup.delay">0</stringProp>
+        <boolProp name="ThreadGroup.same_user_on_next_iteration">true</boolProp>
+        <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControllerGui" testclass="LoopController" testname="Loop Controller" enabled="true">
+          <boolProp name="LoopController.continue_forever">false</boolProp>
+          <stringProp name="LoopController.loops">1</stringProp>
+        </elementProp>
+        <elementProp name="ThreadGroup.user_defined_variables" elementType="Arguments" guiclass="ArgumentsPanel" testclass="Arguments" testname="Пользовательские переменные" enabled="true">
+          <collectionProp name="Arguments.arguments"/>
+        </elementProp>
+      </SetupThreadGroup>
+      <hashTree>
+        <JSR223Sampler guiclass="JSR223SamplerGui" testclass="JSR223Sampler" testname="00a. Setup: сброс БД в исходное состояние — SQL" enabled="true">
+          <stringProp name="cacheKey">true</stringProp>
+          <stringProp name="filename"></stringProp>
+          <stringProp name="parameters"></stringProp>
+          <stringProp name="scriptLanguage">groovy</stringProp>
+          <stringProp name="script">import java.util.regex.Matcher
+
+String resetSql = '''
+SET search_path TO s465029;
+BEGIN;
+DELETE FROM book_creature
+ WHERE name LIKE 'JMeterTestCreature_%'
+    OR name = 'ConcurrentUniqueName'
+    OR name LIKE 'EditedByUser_%'
+    OR name LIKE 'ConcurrentUpdate_%'
+    OR name LIKE 'JMeter-Import-%';
+DELETE FROM import_history
+ WHERE filename LIKE 'import_jmeter_t%_%.json';
+INSERT INTO coordinates (id, x, y) VALUES
+    (900002, 10, 20),
+    (900004, 1, 1),
+    (900010, 100, 200),
+    (900017, 10, 20)
+ON CONFLICT (id) DO UPDATE SET x = EXCLUDED.x, y = EXCLUDED.y;
+INSERT INTO book_creature
+    (id, name, coordinates_id, creation_date, age, creature_type,
+     creature_location_id, attack_level, defense_level, ring_id, version)
+VALUES
+    (2, 'Тестовое существо', 900002, DATE '2026-12-06', 25, 'HUMAN', NULL, 50, 30.5, NULL, 0),
+    (4, 'Тест Импорта 2', 900004, DATE '2026-12-06', 10, 'HOBBIT', NULL, 10, NULL, NULL, 0),
+    (10, 'Эльфийская стражница', 900010, DATE '2026-12-06', 150, 'ELF', NULL, 80, 60.0, NULL, 0),
+    (17, 'Кентавр', 900017, DATE '2026-12-06', 25, 'HUMAN', NULL, 50, 30.5, NULL, 0)
+ON CONFLICT (id) DO UPDATE SET
+    name = EXCLUDED.name,
+    coordinates_id = EXCLUDED.coordinates_id,
+    creation_date = EXCLUDED.creation_date,
+    age = EXCLUDED.age,
+    creature_type = EXCLUDED.creature_type,
+    creature_location_id = EXCLUDED.creature_location_id,
+    attack_level = EXCLUDED.attack_level,
+    defense_level = EXCLUDED.defense_level,
+    ring_id = EXCLUDED.ring_id,
+    version = EXCLUDED.version;
+COMMIT;
+'''
+
+File findApplicationProperties() {
+    File dir = new File(System.getProperty('user.dir') ?: '.').getCanonicalFile()
+    for (int i = 0; i &lt; 7 &amp;&amp; dir != null; i++) {
+        File candidate = new File(dir, 'src/main/resources/application.properties')
+        if (candidate.exists()) {
+            return candidate
+        }
+        dir = dir.getParentFile()
+    }
+    return null
+}
+
+String resolvePlaceholder(String raw) {
+    if (raw == null) {
+        return ''
+    }
+    String value = raw.trim()
+    Matcher m = value =~ /^\$\{([^}:]+)(?::(.*))?\}$/
+    if (!m.matches()) {
+        return value
+    }
+    String envName = m.group(1)
+    String envValue = System.getenv(envName)
+    if (envValue == null) {
+        envValue = System.getProperty(envName)
+    }
+    return envValue != null ? envValue : (m.group(2) ?: '')
+}
+
+try {
+    File propsFile = findApplicationProperties()
+    Map cfg = [:]
+    if (propsFile != null) {
+        propsFile.readLines('UTF-8').each { String line -&gt;
+            String t = line.trim()
+            if (t != '' &amp;&amp; !t.startsWith('#') &amp;&amp; t.contains('=')) {
+                int eq = t.indexOf('=')
+                cfg[t.substring(0, eq).trim()] = t.substring(eq + 1).trim()
+            }
+        }
+    }
+
+    String jdbcUrl = resolvePlaceholder(cfg['spring.datasource.url'] ?: System.getenv('DB_URL') ?: '')
+    String dbUser = resolvePlaceholder(cfg['spring.datasource.username'] ?: System.getenv('DB_USERNAME') ?: '')
+    String dbPass = resolvePlaceholder(cfg['spring.datasource.password'] ?: System.getenv('DB_PASSWORD') ?: '')
+    if (jdbcUrl == '' &amp;&amp; propsFile == null) {
+        jdbcUrl = 'jdbc:postgresql://localhost:5432/is_labs'
+        dbUser = System.getenv('DB_USERNAME') ?: 's465029'
+        dbPass = System.getenv('DB_PASSWORD') ?: (System.getenv('PGPASSWORD') ?: '')
+    }
+
+    Matcher urlMatcher = jdbcUrl =~ /^jdbc:postgresql:\/\/([^:\/]+)(?::(\d+))?\/(.+)$/
+    if (!urlMatcher.matches() || dbUser == '' || dbPass == '') {
+        throw new IllegalStateException('Не заданы параметры БД. Запускайте JMeter из каталога репозитория или задайте DB_URL/DB_USERNAME/DB_PASSWORD, файл=' + String.valueOf(propsFile))
+    }
+    String host = urlMatcher.group(1)
+    String port = urlMatcher.group(2) ?: '5432'
+    String db = urlMatcher.group(3)
+    String psql = System.getenv('JMETER_PSQL') ?: 'psql'
+
+    ProcessBuilder pb = new ProcessBuilder([psql, '-h', host, '-p', port, '-U', dbUser, '-d', db, '-X', '-q', '-v', 'ON_ERROR_STOP=1'])
+    pb.environment().put('PGPASSWORD', dbPass)
+    pb.environment().put('PGCONNECT_TIMEOUT', '10')
+    pb.redirectErrorStream(true)
+    Process proc = pb.start()
+    proc.getOutputStream().withWriter('UTF-8') { Writer w -&gt;
+        w.write(resetSql)
+        w.flush()
+    }
+    String output = proc.getText()
+    int exitCode = proc.waitFor()
+
+    if (exitCode != 0) {
+        SampleResult.setSuccessful(false)
+        SampleResult.setResponseCode('500')
+        SampleResult.setResponseMessage('DB reset failed')
+        SampleResult.setResponseData(output, 'UTF-8')
+        log.error('DB reset failed, exit=' + exitCode + ', psql output=' + output)
+    } else {
+        File tmpDir = new File(System.getProperty('java.io.tmpdir'))
+        File[] tmpFiles = tmpDir.listFiles()
+        if (tmpFiles != null) {
+            tmpFiles.each { File f -&gt;
+                if (f.isFile() &amp;&amp; f.getName().startsWith('import_jmeter_t') &amp;&amp; f.getName().endsWith('.json')) {
+                    f.delete()
+                }
+            }
+        }
+        SampleResult.setSuccessful(true)
+        SampleResult.setResponseCode('200')
+        SampleResult.setResponseMessage('DB state reset')
+        SampleResult.setResponseData(output, 'UTF-8')
+        log.info('DB state reset completed')
+    }
+} catch (Throwable t) {
+    SampleResult.setSuccessful(false)
+    SampleResult.setResponseCode('500')
+    SampleResult.setResponseMessage('DB reset failed')
+    SampleResult.setResponseData(String.valueOf(t), 'UTF-8')
+    log.error('DB reset failed', t)
+}</stringProp>
+        </JSR223Sampler>
+        <hashTree/>
+      </hashTree>
+
+      <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="4 пользователя (параллельный поток)" enabled="true">
+        <stringProp name="ThreadGroup.comments">Имитирует 4 одновременных пользователя через JWT-токен</stringProp>
+        <stringProp name="ThreadGroup.num_threads">4</stringProp>
+        <stringProp name="ThreadGroup.ramp_time">0.1</stringProp>
+        <longProp name="ThreadGroup.start_time">1699900000000</longProp>
+        <longProp name="ThreadGroup.end_time">1699900000000</longProp>
+        <boolProp name="ThreadGroup.scheduler">false</boolProp>
+        <stringProp name="ThreadGroup.duration">0</stringProp>
+        <stringProp name="ThreadGroup.delay">0</stringProp>
+        <boolProp name="ThreadGroup.same_user_on_next_iteration">true</boolProp>
+        <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControllerGui" testclass="LoopController" testname="Loop Controller" enabled="true">
+          <boolProp name="LoopController.continue_forever">false</boolProp>
+          <stringProp name="LoopController.loops">1</stringProp>
+        </elementProp>
+        <elementProp name="ThreadGroup.user_defined_variables" elementType="Arguments" guiclass="ArgumentsPanel" testclass="Arguments" testname="Пользовательские переменные" enabled="true">
+          <collectionProp name="Arguments.arguments">
+            <elementProp name="baseUrl" elementType="Argument">
+              <stringProp name="Argument.name">baseUrl</stringProp>
+              <stringProp name="Argument.value">http://localhost:45629</stringProp>
+              <stringProp name="Argument.metadata">=</stringProp>
+            </elementProp>
+            <elementProp name="creatureName" elementType="Argument">
+              <stringProp name="Argument.name">creatureName</stringProp>
+              <stringProp name="Argument.value">JMeterTestCreature_${__threadNum}</stringProp>
+              <stringProp name="Argument.metadata">=</stringProp>
+            </elementProp>
+            <elementProp name="cityName" elementType="Argument">
+              <stringProp name="Argument.name">cityName</stringProp>
+              <stringProp name="Argument.value">JMeterTestCity_${__threadNum}</stringProp>
+              <stringProp name="Argument.metadata">=</stringProp>
+            </elementProp>
+            <elementProp name="conflictName" elementType="Argument">
+              <stringProp name="Argument.name">conflictName</stringProp>
+              <stringProp name="Argument.value">ConcurrentUniqueName</stringProp>
+              <stringProp name="Argument.metadata">=</stringProp>
+            </elementProp>
+            <elementProp name="jwtToken" elementType="Argument">
+              <stringProp name="Argument.name">jwtToken</stringProp>
+              <stringProp name="Argument.value"></stringProp>
+              <stringProp name="Argument.metadata">=</stringProp>
+            </elementProp>
+          </collectionProp>
+        </elementProp>
+      </ThreadGroup>
+      <hashTree>
+        <ConfigTestElement guiclass="HttpDefaultsGui" testclass="ConfigTestElement" testname="HTTP Request Defaults" enabled="true">
+          <elementProp name="HTTPRequestDefault.arguments" elementType="Arguments" guiclass="ArgumentsPanel" testclass="Arguments" enabled="true">
+            <collectionProp name="Arguments.arguments"/>
+          </elementProp>
+          <stringProp name="ConfigTestElement.server">localhost</stringProp>
+          <stringProp name="ConfigTestElement.port">45629</stringProp>
+          <stringProp name="ConfigTestElement.protocol">http</stringProp>
+          <stringProp name="ConfigTestElement.contentEncoding"></stringProp>
+          <stringProp name="ConfigTestElement.imageParser"></stringProp>
+          <stringProp name="ConfigTestElement.concurrentPool">6</stringProp>
+        </ConfigTestElement>
+        <hashTree/>
+
+        <!-- === БЛОК 1: АВТОРИЗАЦИЯ ЧЕРЕЗ JWT API === -->
+        <TransactionController guiclass="TransactionControllerGui" testclass="TransactionController" testname="01. Авторизация пользователя (JWT)" enabled="true">
+          <boolProp name="TransactionController.include_timers">false</boolProp>
+          <boolProp name="TransactionController.parent">true</boolProp>
+        </TransactionController>
+        <hashTree>
+          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="POST /api/auth/login (получить JWT)" enabled="true">
+            <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
+            <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="Пользовательские переменные" enabled="true">
+              <collectionProp name="Arguments.arguments">
+                <elementProp name="" elementType="HTTPArgument">
+                  <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                  <stringProp name="Argument.value">{"username":"admin","password":"admin"}</stringProp>
+                  <stringProp name="Argument.metadata">=</stringProp>
+                </elementProp>
+              </collectionProp>
+            </elementProp>
+            <stringProp name="HTTPSampler.domain">localhost</stringProp>
+            <stringProp name="HTTPSampler.port">45629</stringProp>
+            <stringProp name="HTTPSampler.connect_timeout"></stringProp>
+            <stringProp name="HTTPSampler.response_timeout"></stringProp>
+            <stringProp name="HTTPSampler.method">POST</stringProp>
+            <stringProp name="HTTPSampler.path">/api/auth/login</stringProp>
+            <stringProp name="HTTPSampler.concurrentPool">6</stringProp>
+            <stringProp name="HTTPSampler.use_multipart_for_post">false</stringProp>
+            <boolProp name="HTTPSampler.follow_redirects">false</boolProp>
+            <boolProp name="HTTPSampler.auto_redirects">false</boolProp>
+            <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+            <boolProp name="HTTPSampler.DO_MULTIPART_POST">false</boolProp>
+            <stringProp name="HTTPSampler.embedded_url_re"></stringProp>
+            <stringProp name="HTTPSampler.implementation"></stringProp>
+            <stringProp name="HTTPSampler.version"></stringProp>
+          </HTTPSamplerProxy>
+          <hashTree>
+            <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="HTTP Header Manager (JSON)" enabled="true">
+              <collectionProp name="HeaderManager.headers">
+                <elementProp name="" elementType="Header">
+                  <stringProp name="Header.name">Content-Type</stringProp>
+                  <stringProp name="Header.value">application/json</stringProp>
+                </elementProp>
+              </collectionProp>
+            </HeaderManager>
+            <hashTree/>
+            <RegexExtractor guiclass="RegexExtractorGui" testclass="RegexExtractor" testname="Извлечь JWT токен из ответа" enabled="true">
+              <stringProp name="RegexExtractor.useHeaders">false</stringProp>
+              <stringProp name="RegexExtractor.refname">jwtToken</stringProp>
+              <stringProp name="RegexExtractor.regex">"token":"([^"]+)"</stringProp>
+              <stringProp name="RegexExtractor.template">$1$</stringProp>
+              <stringProp name="RegexExtractor.match_number">1</stringProp>
+              <stringProp name="RegexExtractor.default_value"></stringProp>
+            </RegexExtractor>
+            <hashTree/>
+          </hashTree>
+        </hashTree>
+
+        <!-- === БЛОК 2: СОЗДАНИЕ СУЩЕСТВА === -->
+        <TransactionController guiclass="TransactionControllerGui" testclass="TransactionController" testname="02. Создание существа" enabled="true">
+          <boolProp name="TransactionController.include_timers">false</boolProp>
+          <boolProp name="TransactionController.parent">true</boolProp>
+        </TransactionController>
+        <hashTree>
+          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="POST /bookcreatures/new (создать)" enabled="true">
+            <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="Параметры" enabled="true">
+              <collectionProp name="Arguments.arguments">
+                <elementProp name="" elementType="HTTPArgument">
+                  <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                  <stringProp name="Argument.name">name</stringProp>
+                  <stringProp name="Argument.value">JMeterTestCreature_${__threadNum}</stringProp>
+                  <stringProp name="Argument.metadata">=</stringProp>
+                </elementProp>
+                <elementProp name="" elementType="HTTPArgument">
+                  <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                  <stringProp name="Argument.name">age</stringProp>
+                  <stringProp name="Argument.value">25</stringProp>
+                  <stringProp name="Argument.metadata">=</stringProp>
+                </elementProp>
+                <elementProp name="" elementType="HTTPArgument">
+                  <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                  <stringProp name="Argument.name">attackLevel</stringProp>
+                  <stringProp name="Argument.value">10</stringProp>
+                  <stringProp name="Argument.metadata">=</stringProp>
+                </elementProp>
+                <elementProp name="" elementType="HTTPArgument">
+                  <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                  <stringProp name="Argument.name">coordinates.x</stringProp>
+                  <stringProp name="Argument.value">${__threadNum}</stringProp>
+                  <stringProp name="Argument.metadata">=</stringProp>
+                </elementProp>
+                <elementProp name="" elementType="HTTPArgument">
+                  <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                  <stringProp name="Argument.name">coordinates.y</stringProp>
+                  <stringProp name="Argument.value">${__threadNum}</stringProp>
+                  <stringProp name="Argument.metadata">=</stringProp>
+                </elementProp>
+                <elementProp name="" elementType="HTTPArgument">
+                  <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                  <stringProp name="Argument.name">creatureType.code</stringProp>
+                  <stringProp name="Argument.value">HOBBIT</stringProp>
+                  <stringProp name="Argument.metadata">=</stringProp>
+                </elementProp>
+              </collectionProp>
+            </elementProp>
+            <stringProp name="HTTPSampler.domain">localhost</stringProp>
+            <stringProp name="HTTPSampler.port">45629</stringProp>
+            <stringProp name="HTTPSampler.connect_timeout"></stringProp>
+            <stringProp name="HTTPSampler.response_timeout"></stringProp>
+            <stringProp name="HTTPSampler.method">POST</stringProp>
+            <stringProp name="HTTPSampler.path">/bookcreatures/new</stringProp>
+            <stringProp name="HTTPSampler.concurrentPool">6</stringProp>
+            <stringProp name="HTTPSampler.use_multipart_for_post">false</stringProp>
+            <boolProp name="HTTPSampler.follow_redirects">false</boolProp>
+            <boolProp name="HTTPSampler.auto_redirects">false</boolProp>
+            <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+            <boolProp name="HTTPSampler.DO_MULTIPART_POST">false</boolProp>
+            <stringProp name="HTTPSampler.embedded_url_re"></stringProp>
+            <stringProp name="HTTPSampler.implementation"></stringProp>
+            <stringProp name="HTTPSampler.version"></stringProp>
+          </HTTPSamplerProxy>
+          <hashTree>
+            <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="HTTP Header Manager (JWT)" enabled="true">
+              <collectionProp name="HeaderManager.headers">
+                <elementProp name="" elementType="Header">
+                  <stringProp name="Header.name">Authorization</stringProp>
+                  <stringProp name="Header.value">Bearer ${jwtToken}</stringProp>
+                </elementProp>
+              </collectionProp>
+            </HeaderManager>
+            <hashTree/>
+            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Ожидается редирект 302 при успешном создании" enabled="true">
+              <collectionProp name="Asserion.test_strings">
+                <stringProp name="">302</stringProp>
+              </collectionProp>
+              <stringProp name="Assertion.custom_message">Ожидался HTTP 302 (успешное создание с редиректом)</stringProp>
+              <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+              <boolProp name="Assertion.use_regex">false</boolProp>
+              <boolProp name="Assertion.not">false</boolProp>
+              <boolProp name="Assertion.escape_special_chars">false</boolProp>
+            </ResponseAssertion>
+            <hashTree/>
+          </hashTree>
+        </hashTree>
+
+        <!-- === БЛОК 3: РЕДАКТИРОВАНИЕ СУЩЕСТВА === -->
+        <TransactionController guiclass="TransactionControllerGui" testclass="TransactionController" testname="03. Редактирование существа" enabled="true">
+          <boolProp name="TransactionController.include_timers">false</boolProp>
+          <boolProp name="TransactionController.parent">true</boolProp>
+        </TransactionController>
+        <hashTree>
+          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="POST /bookcreatures/2/edit (обновить)" enabled="true">
+            <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="Параметры" enabled="true">
+              <collectionProp name="Arguments.arguments">
+                <elementProp name="" elementType="HTTPArgument">
+                  <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                  <stringProp name="Argument.name">name</stringProp>
+                  <stringProp name="Argument.value">EditedByUser_${__threadNum}</stringProp>
+                  <stringProp name="Argument.metadata">=</stringProp>
+                </elementProp>
+                <elementProp name="" elementType="HTTPArgument">
+                  <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                  <stringProp name="Argument.name">age</stringProp>
+                  <stringProp name="Argument.value">30</stringProp>
+                  <stringProp name="Argument.metadata">=</stringProp>
+                </elementProp>
+                <elementProp name="" elementType="HTTPArgument">
+                  <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                  <stringProp name="Argument.name">attackLevel</stringProp>
+                  <stringProp name="Argument.value">15</stringProp>
+                  <stringProp name="Argument.metadata">=</stringProp>
+                </elementProp>
+                <elementProp name="" elementType="HTTPArgument">
+                  <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                  <stringProp name="Argument.name">coordinates.x</stringProp>
+                  <stringProp name="Argument.value">5</stringProp>
+                  <stringProp name="Argument.metadata">=</stringProp>
+                </elementProp>
+                <elementProp name="" elementType="HTTPArgument">
+                  <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                  <stringProp name="Argument.name">coordinates.y</stringProp>
+                  <stringProp name="Argument.value">5</stringProp>
+                  <stringProp name="Argument.metadata">=</stringProp>
+                </elementProp>
+              </collectionProp>
+            </elementProp>
+            <stringProp name="HTTPSampler.domain">localhost</stringProp>
+            <stringProp name="HTTPSampler.port">45629</stringProp>
+            <stringProp name="HTTPSampler.connect_timeout"></stringProp>
+            <stringProp name="HTTPSampler.response_timeout"></stringProp>
+            <stringProp name="HTTPSampler.method">POST</stringProp>
+            <stringProp name="HTTPSampler.path">/bookcreatures/2/edit</stringProp>
+            <stringProp name="HTTPSampler.concurrentPool">6</stringProp>
+            <stringProp name="HTTPSampler.use_multipart_for_post">false</stringProp>
+            <boolProp name="HTTPSampler.follow_redirects">false</boolProp>
+            <boolProp name="HTTPSampler.auto_redirects">false</boolProp>
+            <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+            <boolProp name="HTTPSampler.DO_MULTIPART_POST">false</boolProp>
+            <stringProp name="HTTPSampler.embedded_url_re"></stringProp>
+            <stringProp name="HTTPSampler.implementation"></stringProp>
+            <stringProp name="HTTPSampler.version"></stringProp>
+          </HTTPSamplerProxy>
+          <hashTree>
+            <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="HTTP Header Manager (JWT)" enabled="true">
+              <collectionProp name="HeaderManager.headers">
+                <elementProp name="" elementType="Header">
+                  <stringProp name="Header.name">Authorization</stringProp>
+                  <stringProp name="Header.value">Bearer ${jwtToken}</stringProp>
+                </elementProp>
+              </collectionProp>
+            </HeaderManager>
+            <hashTree/>
+            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Первый — 302, параллельные правки той же записи — 409" enabled="true">
+              <collectionProp name="Asserion.test_strings">
+                <stringProp name="">302</stringProp>
+              </collectionProp>
+              <stringProp name="Assertion.custom_message">4 потока правят одну и ту же запись (id=2): первый получит 302, остальные — 409 Conflict (защита от lost update)</stringProp>
+              <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+              <boolProp name="Assertion.use_regex">false</boolProp>
+              <boolProp name="Assertion.not">false</boolProp>
+              <boolProp name="Assertion.escape_special_chars">false</boolProp>
+            </ResponseAssertion>
+            <hashTree/>
+          </hashTree>
+        </hashTree>
+
+        <!-- === БЛОК 4: УДАЛЕНИЕ СУЩЕСТВА === -->
+        <TransactionController guiclass="TransactionControllerGui" testclass="TransactionController" testname="04. Удаление существа" enabled="true">
+          <boolProp name="TransactionController.include_timers">false</boolProp>
+          <boolProp name="TransactionController.parent">true</boolProp>
+        </TransactionController>
+        <hashTree>
+          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="POST /bookcreatures/4/delete (удалить)" enabled="true">
+            <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="Параметры" enabled="true">
+              <collectionProp name="Arguments.arguments"/>
+            </elementProp>
+            <stringProp name="HTTPSampler.domain">localhost</stringProp>
+            <stringProp name="HTTPSampler.port">45629</stringProp>
+            <stringProp name="HTTPSampler.connect_timeout"></stringProp>
+            <stringProp name="HTTPSampler.response_timeout"></stringProp>
+            <stringProp name="HTTPSampler.method">POST</stringProp>
+            <stringProp name="HTTPSampler.path">/bookcreatures/4/delete</stringProp>
+            <stringProp name="HTTPSampler.concurrentPool">6</stringProp>
+            <stringProp name="HTTPSampler.use_multipart_for_post">false</stringProp>
+            <boolProp name="HTTPSampler.follow_redirects">false</boolProp>
+            <boolProp name="HTTPSampler.auto_redirects">false</boolProp>
+            <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+            <boolProp name="HTTPSampler.DO_MULTIPART_POST">false</boolProp>
+            <stringProp name="HTTPSampler.embedded_url_re"></stringProp>
+            <stringProp name="HTTPSampler.implementation"></stringProp>
+            <stringProp name="HTTPSampler.version"></stringProp>
+          </HTTPSamplerProxy>
+          <hashTree>
+            <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="HTTP Header Manager (JWT)" enabled="true">
+              <collectionProp name="HeaderManager.headers">
+                <elementProp name="" elementType="Header">
+                  <stringProp name="Header.name">Authorization</stringProp>
+                  <stringProp name="Header.value">Bearer ${jwtToken}</stringProp>
+                </elementProp>
+              </collectionProp>
+            </HeaderManager>
+            <hashTree/>
+            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Первый — 302, параллельные удаления той же записи — 409/404" enabled="true">
+              <collectionProp name="Asserion.test_strings">
+                <stringProp name="">302</stringProp>
+              </collectionProp>
+              <stringProp name="Assertion.custom_message">4 потока удаляют одну и ту же запись (id=4): первый получит 302, остальные — ошибку (409 Conflict / 404)</stringProp>
+              <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+              <boolProp name="Assertion.use_regex">false</boolProp>
+              <boolProp name="Assertion.not">false</boolProp>
+              <boolProp name="Assertion.escape_special_chars">false</boolProp>
+            </ResponseAssertion>
+            <hashTree/>
+          </hashTree>
+        </hashTree>
+
+        <!-- === БЛОК 5: КОНФЛИКТ ПАРАЛЛЕЛЬНОГО ОБНОВЛЕНИЯ === -->
+<TransactionController guiclass="TransactionControllerGui" testclass="TransactionController" testname="05. Конфликт: параллельное обновление одного существа (id=17)" enabled="true">
+          <boolProp name="TransactionController.include_timers">false</boolProp>
+          <boolProp name="TransactionController.parent">true</boolProp>
+        </TransactionController>
+        <hashTree>
+          <SyncTimer guiclass="TestBeanGUI" testclass="org.apache.jmeter.timers.SyncTimer" testname="Барьер 05: обновление" enabled="true">
+            <intProp name="groupSize">4</intProp>
+            <longProp name="timeoutInMs">30000</longProp>
+          </SyncTimer>
+          <hashTree/>
+          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="POST /bookcreatures/17/edit (параллельное обновление)" enabled="true">
+            <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="Параметры" enabled="true">
+              <collectionProp name="Arguments.arguments">
+                <elementProp name="" elementType="HTTPArgument">
+                  <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                  <stringProp name="Argument.name">name</stringProp>
+                  <stringProp name="Argument.value">ConcurrentUpdate_${__threadNum}</stringProp>
+                  <stringProp name="Argument.metadata">=</stringProp>
+                </elementProp>
+                <elementProp name="" elementType="HTTPArgument">
+                  <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                  <stringProp name="Argument.name">age</stringProp>
+                  <stringProp name="Argument.value">99</stringProp>
+                  <stringProp name="Argument.metadata">=</stringProp>
+                </elementProp>
+                <elementProp name="" elementType="HTTPArgument">
+                  <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                  <stringProp name="Argument.name">attackLevel</stringProp>
+                  <stringProp name="Argument.value">99</stringProp>
+                  <stringProp name="Argument.metadata">=</stringProp>
+                </elementProp>
+                <elementProp name="" elementType="HTTPArgument">
+                  <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                  <stringProp name="Argument.name">coordinates.x</stringProp>
+                  <stringProp name="Argument.value">1</stringProp>
+                  <stringProp name="Argument.metadata">=</stringProp>
+                </elementProp>
+                <elementProp name="" elementType="HTTPArgument">
+                  <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                  <stringProp name="Argument.name">coordinates.y</stringProp>
+                  <stringProp name="Argument.value">1</stringProp>
+                  <stringProp name="Argument.metadata">=</stringProp>
+                </elementProp>
+              </collectionProp>
+            </elementProp>
+            <stringProp name="HTTPSampler.domain">localhost</stringProp>
+            <stringProp name="HTTPSampler.port">45629</stringProp>
+            <stringProp name="HTTPSampler.connect_timeout"></stringProp>
+            <stringProp name="HTTPSampler.response_timeout"></stringProp>
+            <stringProp name="HTTPSampler.method">POST</stringProp>
+            <stringProp name="HTTPSampler.path">/bookcreatures/17/edit</stringProp>
+            <stringProp name="HTTPSampler.concurrentPool">6</stringProp>
+            <stringProp name="HTTPSampler.use_multipart_for_post">false</stringProp>
+            <boolProp name="HTTPSampler.follow_redirects">false</boolProp>
+            <boolProp name="HTTPSampler.auto_redirects">false</boolProp>
+            <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+            <boolProp name="HTTPSampler.DO_MULTIPART_POST">false</boolProp>
+            <stringProp name="HTTPSampler.embedded_url_re"></stringProp>
+            <stringProp name="HTTPSampler.implementation"></stringProp>
+            <stringProp name="HTTPSampler.version"></stringProp>
+          </HTTPSamplerProxy>
+          <hashTree>
+            <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="HTTP Header Manager (JWT)" enabled="true">
+              <collectionProp name="HeaderManager.headers">
+                <elementProp name="" elementType="Header">
+                  <stringProp name="Header.name">Authorization</stringProp>
+                  <stringProp name="Header.value">Bearer ${jwtToken}</stringProp>
+                </elementProp>
+              </collectionProp>
+            </HeaderManager>
+            <hashTree/>
+            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Первый — 302, остальные — 409 (lost update предотвращён)" enabled="true">
+              <collectionProp name="Asserion.test_strings">
+                <stringProp name="">302</stringProp>
+              </collectionProp>
+              <stringProp name="Assertion.custom_message">При SERIALIZABLE + FOR UPDATE первый поток получит 302, остальные — 409 Conflict (ошибка сериализации). Lost update невозможен</stringProp>
+              <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+              <boolProp name="Assertion.use_regex">false</boolProp>
+              <boolProp name="Assertion.not">false</boolProp>
+              <boolProp name="Assertion.escape_special_chars">false</boolProp>
+            </ResponseAssertion>
+            <hashTree/>
+          </hashTree>
+        </hashTree>
+
+        <!-- === БЛОК 6: КОНФЛИКТ ПАРАЛЛЕЛЬНОГО УДАЛЕНИЯ === -->
+<TransactionController guiclass="TransactionControllerGui" testclass="TransactionController" testname="06. Конфликт: параллельное удаление одного существа (id=10)" enabled="true">
+          <boolProp name="TransactionController.include_timers">false</boolProp>
+          <boolProp name="TransactionController.parent">true</boolProp>
+        </TransactionController>
+        <hashTree>
+          <SyncTimer guiclass="TestBeanGUI" testclass="org.apache.jmeter.timers.SyncTimer" testname="Барьер 06: удаление" enabled="true">
+            <intProp name="groupSize">4</intProp>
+            <longProp name="timeoutInMs">30000</longProp>
+          </SyncTimer>
+          <hashTree/>
+          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="POST /bookcreatures/10/delete (параллельное удаление)" enabled="true">
+            <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="Параметры" enabled="true">
+              <collectionProp name="Arguments.arguments"/>
+            </elementProp>
+            <stringProp name="HTTPSampler.domain">localhost</stringProp>
+            <stringProp name="HTTPSampler.port">45629</stringProp>
+            <stringProp name="HTTPSampler.connect_timeout"></stringProp>
+            <stringProp name="HTTPSampler.response_timeout"></stringProp>
+            <stringProp name="HTTPSampler.method">POST</stringProp>
+            <stringProp name="HTTPSampler.path">/bookcreatures/10/delete</stringProp>
+            <stringProp name="HTTPSampler.concurrentPool">6</stringProp>
+            <stringProp name="HTTPSampler.use_multipart_for_post">false</stringProp>
+            <boolProp name="HTTPSampler.follow_redirects">false</boolProp>
+            <boolProp name="HTTPSampler.auto_redirects">false</boolProp>
+            <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+            <boolProp name="HTTPSampler.DO_MULTIPART_POST">false</boolProp>
+            <stringProp name="HTTPSampler.embedded_url_re"></stringProp>
+            <stringProp name="HTTPSampler.implementation"></stringProp>
+            <stringProp name="HTTPSampler.version"></stringProp>
+          </HTTPSamplerProxy>
+          <hashTree>
+            <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="HTTP Header Manager (JWT)" enabled="true">
+              <collectionProp name="HeaderManager.headers">
+                <elementProp name="" elementType="Header">
+                  <stringProp name="Header.name">Authorization</stringProp>
+                  <stringProp name="Header.value">Bearer ${jwtToken}</stringProp>
+                </elementProp>
+              </collectionProp>
+            </HeaderManager>
+            <hashTree/>
+            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Первый — 302, остальные — ошибка (409/404)" enabled="true">
+              <collectionProp name="Asserion.test_strings">
+                <stringProp name="">302</stringProp>
+              </collectionProp>
+              <stringProp name="Assertion.custom_message">Только первый поток получит 302, остальные — ошибку (существо уже удалено или изменено)</stringProp>
+              <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+              <boolProp name="Assertion.use_regex">false</boolProp>
+              <boolProp name="Assertion.not">false</boolProp>
+              <boolProp name="Assertion.escape_special_chars">false</boolProp>
+            </ResponseAssertion>
+            <hashTree/>
+          </hashTree>
+        </hashTree>
+
+        <!-- === БЛОК 7: КОНФЛИКТ УНИКАЛЬНОСТИ ИМЕНИ === -->
+<TransactionController guiclass="TransactionControllerGui" testclass="TransactionController" testname="07. Конфликт уникальности: параллельное создание с одинаковым именем" enabled="true">
+          <boolProp name="TransactionController.include_timers">false</boolProp>
+          <boolProp name="TransactionController.parent">true</boolProp>
+        </TransactionController>
+        <hashTree>
+          <SyncTimer guiclass="TestBeanGUI" testclass="org.apache.jmeter.timers.SyncTimer" testname="Барьер 07: создание" enabled="true">
+            <intProp name="groupSize">4</intProp>
+            <longProp name="timeoutInMs">30000</longProp>
+          </SyncTimer>
+          <hashTree/>
+          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="POST /bookcreatures/new (одинаковое имя conflictName)" enabled="true">
+            <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="Параметры" enabled="true">
+              <collectionProp name="Arguments.arguments">
+                <elementProp name="" elementType="HTTPArgument">
+                  <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                  <stringProp name="Argument.name">name</stringProp>
+                  <stringProp name="Argument.value">ConcurrentUniqueName</stringProp>
+                  <stringProp name="Argument.metadata">=</stringProp>
+                </elementProp>
+                <elementProp name="" elementType="HTTPArgument">
+                  <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                  <stringProp name="Argument.name">age</stringProp>
+                  <stringProp name="Argument.value">40</stringProp>
+                  <stringProp name="Argument.metadata">=</stringProp>
+                </elementProp>
+                <elementProp name="" elementType="HTTPArgument">
+                  <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                  <stringProp name="Argument.name">attackLevel</stringProp>
+                  <stringProp name="Argument.value">20</stringProp>
+                  <stringProp name="Argument.metadata">=</stringProp>
+                </elementProp>
+                <elementProp name="" elementType="HTTPArgument">
+                  <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                  <stringProp name="Argument.name">coordinates.x</stringProp>
+                  <stringProp name="Argument.value">9</stringProp>
+                  <stringProp name="Argument.metadata">=</stringProp>
+                </elementProp>
+                <elementProp name="" elementType="HTTPArgument">
+                  <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                  <stringProp name="Argument.name">coordinates.y</stringProp>
+                  <stringProp name="Argument.value">9</stringProp>
+                  <stringProp name="Argument.metadata">=</stringProp>
+                </elementProp>
+                <elementProp name="" elementType="HTTPArgument">
+                  <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                  <stringProp name="Argument.name">creatureType.code</stringProp>
+                  <stringProp name="Argument.value">ELF</stringProp>
+                  <stringProp name="Argument.metadata">=</stringProp>
+                </elementProp>
+              </collectionProp>
+            </elementProp>
+            <stringProp name="HTTPSampler.domain">localhost</stringProp>
+            <stringProp name="HTTPSampler.port">45629</stringProp>
+            <stringProp name="HTTPSampler.connect_timeout"></stringProp>
+            <stringProp name="HTTPSampler.response_timeout"></stringProp>
+            <stringProp name="HTTPSampler.method">POST</stringProp>
+            <stringProp name="HTTPSampler.path">/bookcreatures/new</stringProp>
+            <stringProp name="HTTPSampler.concurrentPool">6</stringProp>
+            <stringProp name="HTTPSampler.use_multipart_for_post">false</stringProp>
+            <boolProp name="HTTPSampler.follow_redirects">false</boolProp>
+            <boolProp name="HTTPSampler.auto_redirects">false</boolProp>
+            <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+            <boolProp name="HTTPSampler.DO_MULTIPART_POST">false</boolProp>
+            <stringProp name="HTTPSampler.embedded_url_re"></stringProp>
+            <stringProp name="HTTPSampler.implementation"></stringProp>
+            <stringProp name="HTTPSampler.version"></stringProp>
+          </HTTPSamplerProxy>
+          <hashTree>
+            <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="HTTP Header Manager (JWT)" enabled="true">
+              <collectionProp name="HeaderManager.headers">
+                <elementProp name="" elementType="Header">
+                  <stringProp name="Header.name">Authorization</stringProp>
+                  <stringProp name="Header.value">Bearer ${jwtToken}</stringProp>
+                </elementProp>
+              </collectionProp>
+            </HeaderManager>
+            <hashTree/>
+            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Первый — 302, остальные — 409 (ошибка уникальности/сериализации)" enabled="true">
+              <collectionProp name="Asserion.test_strings">
+                <stringProp name="">302</stringProp>
+              </collectionProp>
+              <stringProp name="Assertion.custom_message">Только первый поток создаст существо (302), остальные получат ошибку уникальности/конфликта сериализации (409)</stringProp>
+              <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+              <boolProp name="Assertion.use_regex">false</boolProp>
+              <boolProp name="Assertion.not">false</boolProp>
+              <boolProp name="Assertion.escape_special_chars">false</boolProp>
+            </ResponseAssertion>
+            <hashTree/>
+          </hashTree>
+        </hashTree>
+
+        <!-- === БЛОК 8: ИМПОРТ === -->
+        <TransactionController guiclass="TransactionControllerGui" testclass="TransactionController" testname="08. Импорт существ из JSON" enabled="true">
+          <boolProp name="TransactionController.include_timers">false</boolProp>
+          <boolProp name="TransactionController.parent">true</boolProp>
+        </TransactionController>
+        <hashTree>
+          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="POST /import (загрузка import_jmeter.json)" enabled="true">
+            <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="Параметры" enabled="true">
+              <collectionProp name="Arguments.arguments"/>
+            </elementProp>
+            <elementProp name="HTTPsampler.Files" elementType="HTTPFileArgs" testname="Files Upload" enabled="true">
+              <collectionProp name="HTTPFileArgs.files">
+                <elementProp name="" elementType="HTTPFileArg">
+                  <stringProp name="File.path">${importFilePath}</stringProp>
+                  <stringProp name="File.paramname">file</stringProp>
+                  <stringProp name="File.mimetype">application/json</stringProp>
+                </elementProp>
+              </collectionProp>
+            </elementProp>
+            <stringProp name="HTTPSampler.domain">localhost</stringProp>
+            <stringProp name="HTTPSampler.port">45629</stringProp>
+            <stringProp name="HTTPSampler.connect_timeout"></stringProp>
+            <stringProp name="HTTPSampler.response_timeout"></stringProp>
+            <stringProp name="HTTPSampler.method">POST</stringProp>
+            <stringProp name="HTTPSampler.path">/import</stringProp>
+            <stringProp name="HTTPSampler.concurrentPool">6</stringProp>
+            <stringProp name="HTTPSampler.use_multipart_for_post">true</stringProp>
+            <boolProp name="HTTPSampler.follow_redirects">false</boolProp>
+            <boolProp name="HTTPSampler.auto_redirects">false</boolProp>
+            <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+            <boolProp name="HTTPSampler.DO_MULTIPART_POST">true</boolProp>
+            <stringProp name="HTTPSampler.embedded_url_re"></stringProp>
+            <stringProp name="HTTPSampler.implementation"></stringProp>
+            <stringProp name="HTTPSampler.version"></stringProp>
+          </HTTPSamplerProxy>
+          <hashTree>
+            <JSR223PreProcessor guiclass="TestBeanGUI" testclass="JSR223PreProcessor" testname="Сформировать уникальный файл импорта для потока" enabled="true">
+              <stringProp name="cacheKey">true</stringProp>
+              <stringProp name="filename"></stringProp>
+              <stringProp name="parameters"></stringProp>
+              <stringProp name="scriptLanguage">groovy</stringProp>
+              <stringProp name="script">long ts = System.currentTimeMillis()
+int tn = ctx.getThreadNum()
+String fileName = "import_jmeter_t" + tn + "_" + ts + ".json"
+String dir = System.getProperty("java.io.tmpdir")
+File file = new File(dir, fileName)
+String json = "[" +
+    "{\"name\": \"JMeter-Import-T" + tn + "-" + ts + "-A\", \"age\": 35, \"attackLevel\": 55, \"defenseLevel\": 25.5, \"creatureType\": \"HUMAN\", \"coordinates\": {\"x\": 120, \"y\": " + (80 + tn) + "}}," +
+    "{\"name\": \"JMeter-Import-T" + tn + "-" + ts + "-B\", \"age\": 400, \"attackLevel\": 45, \"defenseLevel\": null, \"creatureType\": \"ELF\", \"coordinates\": {\"x\": 150, \"y\": " + (90 + tn) + "}}" +
+    "]"
+file.text = json
+vars.put("importFilePath", file.getAbsolutePath())
+vars.put("importMarker", fileName)</stringProp>
+            </JSR223PreProcessor>
+            <hashTree/>
+            <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="HTTP Header Manager (JWT)" enabled="true">
+              <collectionProp name="HeaderManager.headers">
+                <elementProp name="" elementType="Header">
+                  <stringProp name="Header.name">Authorization</stringProp>
+                  <stringProp name="Header.value">Bearer ${jwtToken}</stringProp>
+                </elementProp>
+              </collectionProp>
+            </HeaderManager>
+            <hashTree/>
+            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Ожидается редирект 302 после импорта" enabled="true">
+              <collectionProp name="Asserion.test_strings">
+                <stringProp name="">302</stringProp>
+              </collectionProp>
+              <stringProp name="Assertion.custom_message">Ожидался HTTP 302 после POST /import</stringProp>
+              <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+              <boolProp name="Assertion.use_regex">false</boolProp>
+            </ResponseAssertion>
+            <hashTree/>
+          </hashTree>
+          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="GET /import/history (история импорта)" enabled="true">
+            <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="Параметры" enabled="true">
+              <collectionProp name="Arguments.arguments"/>
+            </elementProp>
+            <stringProp name="HTTPSampler.domain">localhost</stringProp>
+            <stringProp name="HTTPSampler.port">45629</stringProp>
+            <stringProp name="HTTPSampler.connect_timeout"></stringProp>
+            <stringProp name="HTTPSampler.response_timeout"></stringProp>
+            <stringProp name="HTTPSampler.method">GET</stringProp>
+            <stringProp name="HTTPSampler.path">/import/history</stringProp>
+            <stringProp name="HTTPSampler.concurrentPool">6</stringProp>
+            <stringProp name="HTTPSampler.use_multipart_for_post">false</stringProp>
+            <boolProp name="HTTPSampler.follow_redirects">false</boolProp>
+            <boolProp name="HTTPSampler.auto_redirects">false</boolProp>
+            <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+            <boolProp name="HTTPSampler.DO_MULTIPART_POST">false</boolProp>
+            <stringProp name="HTTPSampler.embedded_url_re"></stringProp>
+            <stringProp name="HTTPSampler.implementation"></stringProp>
+            <stringProp name="HTTPSampler.version"></stringProp>
+          </HTTPSamplerProxy>
+          <hashTree>
+            <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="HTTP Header Manager (JWT)" enabled="true">
+              <collectionProp name="HeaderManager.headers">
+                <elementProp name="" elementType="Header">
+                  <stringProp name="Header.name">Authorization</stringProp>
+                  <stringProp name="Header.value">Bearer ${jwtToken}</stringProp>
+                </elementProp>
+              </collectionProp>
+            </HeaderManager>
+            <hashTree/>
+            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="История импорта: файл записан и импортирован успешно" enabled="true">
+              <collectionProp name="Asserion.test_strings">
+                <stringProp name="">${importMarker}</stringProp>
+                <stringProp name="">Успешно</stringProp>
+              </collectionProp>
+              <stringProp name="Assertion.custom_message">В истории импорта должна быть запись по import_jmeter.json со статусом «успешно»</stringProp>
+              <stringProp name="Assertion.test_field">Assertion.response_data</stringProp>
+              <boolProp name="Assertion.use_regex">false</boolProp>
+            </ResponseAssertion>
+            <hashTree/>
+            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="История импорта доступна (200)" enabled="true">
+              <collectionProp name="Asserion.test_strings">
+                <stringProp name="">200</stringProp>
+              </collectionProp>
+              <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+              <boolProp name="Assertion.use_regex">false</boolProp>
+            </ResponseAssertion>
+            <hashTree/>
+          </hashTree>
+        </hashTree>
+
+        <!-- Слушатели результатов -->
+        <ResultCollector guiclass="ViewResultsFullVisualizer" testclass="ResultCollector" testname="Просмотр результатов" enabled="true">
+          <collectionProp name="ResultCollector.results"/>
+        </ResultCollector>
+        <hashTree/>
+        <ResultCollector guiclass="AggregateReportGui" testclass="ResultCollector" testname="Агрегированный отчёт" enabled="true">
+          <collectionProp name="ResultCollector.results"/>
+        </ResultCollector>
+        <hashTree/>
+      </hashTree>
+      <PostThreadGroup guiclass="PostThreadGroupGui" testclass="PostThreadGroup" testname="99. Teardown: возврат БД в исходное состояние" enabled="true">
+        <stringProp name="ThreadGroup.comments">После теста выполняет тот же идемпотентный сброс: удаляет артефакты теста и восстанавливает существ id=2, 4, 10, 17 с version=0, чтобы следующий запуск был повторяемым.</stringProp>
+        <stringProp name="ThreadGroup.num_threads">1</stringProp>
+        <stringProp name="ThreadGroup.ramp_time">0</stringProp>
+        <longProp name="ThreadGroup.start_time">1699900000000</longProp>
+        <longProp name="ThreadGroup.end_time">1699900000000</longProp>
+        <boolProp name="ThreadGroup.scheduler">false</boolProp>
+        <stringProp name="ThreadGroup.duration">0</stringProp>
+        <stringProp name="ThreadGroup.delay">0</stringProp>
+        <boolProp name="ThreadGroup.same_user_on_next_iteration">true</boolProp>
+        <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControllerGui" testclass="LoopController" testname="Loop Controller" enabled="true">
+          <boolProp name="LoopController.continue_forever">false</boolProp>
+          <stringProp name="LoopController.loops">1</stringProp>
+        </elementProp>
+        <elementProp name="ThreadGroup.user_defined_variables" elementType="Arguments" guiclass="ArgumentsPanel" testclass="Arguments" testname="Пользовательские переменные" enabled="true">
+          <collectionProp name="Arguments.arguments"/>
+        </elementProp>
+      </PostThreadGroup>
+      <hashTree>
+        <JSR223Sampler guiclass="JSR223SamplerGui" testclass="JSR223Sampler" testname="99. Teardown: возврат БД в исходное состояние — SQL" enabled="true">
+          <stringProp name="cacheKey">true</stringProp>
+          <stringProp name="filename"></stringProp>
+          <stringProp name="parameters"></stringProp>
+          <stringProp name="scriptLanguage">groovy</stringProp>
+          <stringProp name="script">import java.util.regex.Matcher
+
+String resetSql = '''
+SET search_path TO s465029;
+BEGIN;
+DELETE FROM book_creature
+ WHERE name LIKE 'JMeterTestCreature_%'
+    OR name = 'ConcurrentUniqueName'
+    OR name LIKE 'EditedByUser_%'
+    OR name LIKE 'ConcurrentUpdate_%'
+    OR name LIKE 'JMeter-Import-%';
+DELETE FROM import_history
+ WHERE filename LIKE 'import_jmeter_t%_%.json';
+INSERT INTO coordinates (id, x, y) VALUES
+    (900002, 10, 20),
+    (900004, 1, 1),
+    (900010, 100, 200),
+    (900017, 10, 20)
+ON CONFLICT (id) DO UPDATE SET x = EXCLUDED.x, y = EXCLUDED.y;
+INSERT INTO book_creature
+    (id, name, coordinates_id, creation_date, age, creature_type,
+     creature_location_id, attack_level, defense_level, ring_id, version)
+VALUES
+    (2, 'Тестовое существо', 900002, DATE '2026-12-06', 25, 'HUMAN', NULL, 50, 30.5, NULL, 0),
+    (4, 'Тест Импорта 2', 900004, DATE '2026-12-06', 10, 'HOBBIT', NULL, 10, NULL, NULL, 0),
+    (10, 'Эльфийская стражница', 900010, DATE '2026-12-06', 150, 'ELF', NULL, 80, 60.0, NULL, 0),
+    (17, 'Кентавр', 900017, DATE '2026-12-06', 25, 'HUMAN', NULL, 50, 30.5, NULL, 0)
+ON CONFLICT (id) DO UPDATE SET
+    name = EXCLUDED.name,
+    coordinates_id = EXCLUDED.coordinates_id,
+    creation_date = EXCLUDED.creation_date,
+    age = EXCLUDED.age,
+    creature_type = EXCLUDED.creature_type,
+    creature_location_id = EXCLUDED.creature_location_id,
+    attack_level = EXCLUDED.attack_level,
+    defense_level = EXCLUDED.defense_level,
+    ring_id = EXCLUDED.ring_id,
+    version = EXCLUDED.version;
+COMMIT;
+'''
+
+File findApplicationProperties() {
+    File dir = new File(System.getProperty('user.dir') ?: '.').getCanonicalFile()
+    for (int i = 0; i &lt; 7 &amp;&amp; dir != null; i++) {
+        File candidate = new File(dir, 'src/main/resources/application.properties')
+        if (candidate.exists()) {
+            return candidate
+        }
+        dir = dir.getParentFile()
+    }
+    return null
+}
+
+String resolvePlaceholder(String raw) {
+    if (raw == null) {
+        return ''
+    }
+    String value = raw.trim()
+    Matcher m = value =~ /^\$\{([^}:]+)(?::(.*))?\}$/
+    if (!m.matches()) {
+        return value
+    }
+    String envName = m.group(1)
+    String envValue = System.getenv(envName)
+    if (envValue == null) {
+        envValue = System.getProperty(envName)
+    }
+    return envValue != null ? envValue : (m.group(2) ?: '')
+}
+
+try {
+    File propsFile = findApplicationProperties()
+    Map cfg = [:]
+    if (propsFile != null) {
+        propsFile.readLines('UTF-8').each { String line -&gt;
+            String t = line.trim()
+            if (t != '' &amp;&amp; !t.startsWith('#') &amp;&amp; t.contains('=')) {
+                int eq = t.indexOf('=')
+                cfg[t.substring(0, eq).trim()] = t.substring(eq + 1).trim()
+            }
+        }
+    }
+
+    String jdbcUrl = resolvePlaceholder(cfg['spring.datasource.url'] ?: System.getenv('DB_URL') ?: '')
+    String dbUser = resolvePlaceholder(cfg['spring.datasource.username'] ?: System.getenv('DB_USERNAME') ?: '')
+    String dbPass = resolvePlaceholder(cfg['spring.datasource.password'] ?: System.getenv('DB_PASSWORD') ?: '')
+    if (jdbcUrl == '' &amp;&amp; propsFile == null) {
+        jdbcUrl = 'jdbc:postgresql://localhost:5432/is_labs'
+        dbUser = System.getenv('DB_USERNAME') ?: 's465029'
+        dbPass = System.getenv('DB_PASSWORD') ?: (System.getenv('PGPASSWORD') ?: '')
+    }
+
+    Matcher urlMatcher = jdbcUrl =~ /^jdbc:postgresql:\/\/([^:\/]+)(?::(\d+))?\/(.+)$/
+    if (!urlMatcher.matches() || dbUser == '' || dbPass == '') {
+        throw new IllegalStateException('Не заданы параметры БД. Запускайте JMeter из каталога репозитория или задайте DB_URL/DB_USERNAME/DB_PASSWORD, файл=' + String.valueOf(propsFile))
+    }
+    String host = urlMatcher.group(1)
+    String port = urlMatcher.group(2) ?: '5432'
+    String db = urlMatcher.group(3)
+    String psql = System.getenv('JMETER_PSQL') ?: 'psql'
+
+    ProcessBuilder pb = new ProcessBuilder([psql, '-h', host, '-p', port, '-U', dbUser, '-d', db, '-X', '-q', '-v', 'ON_ERROR_STOP=1'])
+    pb.environment().put('PGPASSWORD', dbPass)
+    pb.environment().put('PGCONNECT_TIMEOUT', '10')
+    pb.redirectErrorStream(true)
+    Process proc = pb.start()
+    proc.getOutputStream().withWriter('UTF-8') { Writer w -&gt;
+        w.write(resetSql)
+        w.flush()
+    }
+    String output = proc.getText()
+    int exitCode = proc.waitFor()
+
+    if (exitCode != 0) {
+        SampleResult.setSuccessful(false)
+        SampleResult.setResponseCode('500')
+        SampleResult.setResponseMessage('DB reset failed')
+        SampleResult.setResponseData(output, 'UTF-8')
+        log.error('DB reset failed, exit=' + exitCode + ', psql output=' + output)
+    } else {
+        File tmpDir = new File(System.getProperty('java.io.tmpdir'))
+        File[] tmpFiles = tmpDir.listFiles()
+        if (tmpFiles != null) {
+            tmpFiles.each { File f -&gt;
+                if (f.isFile() &amp;&amp; f.getName().startsWith('import_jmeter_t') &amp;&amp; f.getName().endsWith('.json')) {
+                    f.delete()
+                }
+            }
+        }
+        SampleResult.setSuccessful(true)
+        SampleResult.setResponseCode('200')
+        SampleResult.setResponseMessage('DB state reset')
+        SampleResult.setResponseData(output, 'UTF-8')
+        log.info('DB state reset completed')
+    }
+} catch (Throwable t) {
+    SampleResult.setSuccessful(false)
+    SampleResult.setResponseCode('500')
+    SampleResult.setResponseMessage('DB reset failed')
+    SampleResult.setResponseData(String.valueOf(t), 'UTF-8')
+    log.error('DB reset failed', t)
+}</stringProp>
+        </JSR223Sampler>
+        <hashTree/>
+      </hashTree>
+    </hashTree>
+  </hashTree>
+</jmeterTestPlan>
