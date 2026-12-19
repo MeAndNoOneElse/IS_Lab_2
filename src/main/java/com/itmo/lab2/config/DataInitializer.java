@@ -3,6 +3,7 @@ package com.itmo.lab2.config;
 import com.itmo.lab2.entity.User;
 import com.itmo.lab2.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -10,7 +11,7 @@ import org.springframework.stereotype.Component;
 import java.util.Optional;
 
 /**
- * Создаёт администратора admin/admin при первом запуске, если его ещё нет.
+ * Создаёт администратора только при отсутствии записи; существующие данные не меняет.
  */
 @Component
 public class DataInitializer implements CommandLineRunner {
@@ -21,18 +22,27 @@ public class DataInitializer implements CommandLineRunner {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Value("${app.bootstrap.username:admin}")
+    private String username;
+
+    @Value("${app.bootstrap.password:admin}")
+    private String password;
+
+    @Value("${app.bootstrap.require-strong-password:false}")
+    private boolean requireStrongPassword;
+
     @Override
     public void run(String... args) throws Exception {
-        Optional<User> admin = userRepository.findByUsername("admin");
+        if (username == null || username.isBlank()) {
+            throw new IllegalStateException("Bootstrap administrator username must not be blank");
+        }
+        if (requireStrongPassword && (password == null || password.length() < 16
+                || password.equalsIgnoreCase(username) || password.equalsIgnoreCase("admin"))) {
+            throw new IllegalStateException("Bootstrap administrator requires a strong password (at least 16 characters)");
+        }
+        Optional<User> admin = userRepository.findByUsername(username);
         if (admin.isEmpty()) {
-            User user = new User("admin", passwordEncoder.encode("admin"), User.Role.ADMIN);
-            userRepository.save(user);
-            System.out.println("Создан администратор: admin / admin");
-        } else {
-            // Обновим пароль и роль на случай, если запись была создана вручную без правильного хеша
-            User user = admin.get();
-            user.setPassword(passwordEncoder.encode("admin"));
-            user.setRole(User.Role.ADMIN);
+            User user = new User(username, passwordEncoder.encode(password), User.Role.ADMIN);
             userRepository.save(user);
         }
     }

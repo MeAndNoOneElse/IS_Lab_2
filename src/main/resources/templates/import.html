@@ -8,12 +8,12 @@
 <div class="container">
     <div th:insert="~{_menu :: flash}"></div>
     <h2>Импорт существ</h2>
-    <div th:if="${success}" class="flash success" th:text="${success}"></div>
-    <div th:if="${error}" class="flash error" th:text="${error}"></div>
 
     <div class="card">
         <h3>Загрузка файла с существами</h3>
-        <p>Загрузите JSON-файл с массивом существ. Все существа из файла будут добавлены в одной транзакции — при любой ошибке ни одно не будет создано.</p>
+        <p>Загрузите JSON-файл с массивом существ. При любой ошибке откатываются все существа, города, кольца и изменения существующих объектов.</p>
+        <p>Город и кольцо задаются вложенными объектами и ищутся по точному имени. Переданные поля обновляются, отсутствующие сохраняются. Старые creatureLocationId и ringId не поддерживаются. Для нового города обязательны name, area, population, governor, capital и populationDensity; для нового кольца достаточно name. Явный null очищает только необязательные power и establishmentDate.</p>
+        <p>Дату создания существа сервер задаёт автоматически: поле creationDate в файле запрещено. Дату основания города establishmentDate передавать можно.</p>
         <form th:action="@{/import}" method="post" enctype="multipart/form-data">
             <div class="form-group">
                 <label for="file">JSON-файл</label>
@@ -34,8 +34,11 @@
     "attackLevel": 50,
     "defenseLevel": 30.5,
     "creatureType": "HUMAN",
-    "creatureLocationId": 1,
-    "ringId": 2
+    "creatureLocation": {
+      "name": "Ривенделл", "area": 100, "population": 1000,
+      "governor": "ELF", "capital": false, "populationDensity": 10
+    },
+    "ring": {"name": "Кольцо света", "power": 20}
   }
 ]
             </pre>

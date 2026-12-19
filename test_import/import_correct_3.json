@@ -1,18 +1,10 @@
 [
   {
     "name": "Человек-воин",
-    "age": 3220,
+    "age": 1520,
     "attackLevel": 70,
     "defenseLevel": 40.0,
     "creatureType": "HUMAN",
     "coordinates": { "x": 50, "y": 75 }
-  },
-  {
-    "name": "Темный эльф",
-    "age": 2002,
-    "attackLevel": 60,
-    "defenseLevel": 35.0,
-    "creatureType": "ELF",
-    "coordinates": { "x": 200, "y": 100 }
   }
 ]

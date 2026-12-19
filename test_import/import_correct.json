@@ -6,8 +6,12 @@
     "attackLevel": 50,
     "defenseLevel": 30.5,
     "creatureType": "HUMAN",
-    "creatureLocationId": 1,
-    "ringId": 2
+    "creatureLocation": {
+      "name": "Ривенделл", "area": 100, "population": 1000,
+      "governor": "ELF", "capital": false, "populationDensity": 10,
+      "establishmentDate": "1200-01-01"
+    },
+    "ring": {"name": "Кольцо света", "power": 20}
   },
   {
     "name": "Эльфийская стражница",
@@ -16,8 +20,8 @@
     "attackLevel": 80,
     "defenseLevel": 60.0,
     "creatureType": "ELF",
-    "creatureLocationId": 3,
-    "ringId": null
+    "creatureLocation": {"name": "Ривенделл"},
+    "ring": null
   },
   {
     "name": "Хоббит-путешественник",
@@ -33,7 +37,7 @@
     "attackLevel": 5,
     "defenseLevel": 1.0,
     "creatureType": "GOLLUM",
-    "creatureLocationId": null,
-    "ringId": 1
+    "creatureLocation": null,
+    "ring": {"name": "Кольцо без силы"}
   }
 ]

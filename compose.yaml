@@ -1,0 +1,53 @@
+name: is-lab2
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: is_labs
+      POSTGRES_USER: lab2
+      POSTGRES_PASSWORD_FILE: /run/secrets/db-password
+    secrets:
+      - db-password
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/db/00-schema.sql:/docker-entrypoint-initdb.d/00-schema.sql:ro
+      - ./src/main/resources/db/init_schema.sql:/docker-entrypoint-initdb.d/10-domain.sql:ro
+      - ./docker/db/20-users-history.sql:/docker-entrypoint-initdb.d/20-users-history.sql:ro
+      - ./src/main/resources/db/functions.sql:/docker-entrypoint-initdb.d/30-functions.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U lab2 -d is_labs"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+  app:
+    build: .
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      APP_BOOTSTRAP_USERNAME: ${APP_BOOTSTRAP_USERNAME:-admin}
+    secrets:
+      - db-password
+      - admin-password
+      - jwt-secret
+    ports:
+      - "${APP_BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-45630}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+secrets:
+  db-password:
+    file: ./.docker-secrets/db-password
+  admin-password:
+    file: ./.docker-secrets/admin-password
+  jwt-secret:
+    file: ./.docker-secrets/jwt-secret
+volumes:
+  postgres-data:

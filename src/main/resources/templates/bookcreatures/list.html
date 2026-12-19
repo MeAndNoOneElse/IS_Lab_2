@@ -60,6 +60,7 @@
         <a th:href="@{/bookcreatures}" class="btn">Сброс</a>
     </form>
 
+    <div class="table-scroll" role="region" aria-label="Книжные существа — таблица с горизонтальной прокруткой" tabindex="0">
     <table id="creatures-table">
         <thead>
         <tr>
@@ -96,6 +97,7 @@
         </tr>
         </tbody>
     </table>
+    </div>
 
     <div class="pagination">
         <a th:if="${hasPrev}" th:href="@{/bookcreatures(page=${currentPage-1},size=${size},sort=${sort},dir=${dir},filterColumn=${filterColumn},filterValue=${filterValue},maxDistance=${maxDistance},creationFrom=${creationFrom},creationTo=${creationTo},creatureLocationId=${creatureLocationId},ringId=${ringId})}" class="btn">← Назад</a>

@@ -30,6 +30,11 @@ public class RingRepository extends BaseRepository<Ring, Long> {
         super(Ring.class);
     }
 
+    public List<Ring> findByName(String name) {
+        return em.createQuery("SELECT r FROM Ring r WHERE r.name = :name", Ring.class)
+                .setParameter("name", name).getResultList();
+    }
+
     @Transactional
     public Ring save(Ring ring) {
         return super.save(ring);

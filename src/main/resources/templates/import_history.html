@@ -11,7 +11,8 @@
     <div th:if="${#lists.isEmpty(history)}" class="empty">
         История импорта пуста.
     </div>
-    <table th:if="${!#lists.isEmpty(history)}">
+    <div th:if="${!#lists.isEmpty(history)}" class="table-scroll" role="region" aria-label="История импорта — таблица с горизонтальной прокруткой" tabindex="0">
+    <table>
         <thead>
         <tr>
             <th>ID операции</th>
@@ -39,6 +40,7 @@
         </tr>
         </tbody>
     </table>
+    </div>
 </div>
 <script th:insert="~{_menu :: ws-client}"></script>
 </body>

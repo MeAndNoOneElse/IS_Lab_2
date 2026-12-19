@@ -8,10 +8,12 @@
 <div class="container">
     <div th:insert="~{_menu :: flash}"></div>
     <h2>Кольцо #<span th:text="${ring.id}"></span></h2>
+    <div class="table-scroll" role="region" aria-label="Сведения о кольце" tabindex="0">
     <table>
         <tr><th>Имя</th><td th:text="${ring.name}"></td></tr>
         <tr><th>Сила</th><td th:text="${ring.power}"></td></tr>
     </table>
+    </div>
     <p>
         <a class="btn" th:href="@{/rings/{id}/edit(id=${ring.id})}">Изменить</a>
         <a class="btn btn-danger" href="#" th:data-delete-url="@{/rings/{id}/delete-ajax(id=${ring.id})}" th:data-id="${ring.id}" onclick="return confirmDelete(this, 'Кольцо')">Удалить</a>

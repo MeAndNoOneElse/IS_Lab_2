@@ -8,6 +8,7 @@
 <div class="container">
     <div th:insert="~{_menu :: flash}"></div>
     <h2>Существо #<span th:text="${creature.id}"></span></h2>
+    <div class="table-scroll" role="region" aria-label="Сведения о существе" tabindex="0">
     <table>
         <tr><th>Имя</th><td th:text="${creature.name}"></td></tr>
         <tr><th>Координаты X</th><td th:text="${creature.coordinates.x}"></td></tr>
@@ -20,6 +21,7 @@
         <tr><th>Уровень защиты</th><td th:text="${creature.defenseLevel}"></td></tr>
         <tr><th>Кольцо</th><td th:text="${creature.ring}"></td></tr>
     </table>
+    </div>
     <p>
         <a class="btn" th:href="@{/bookcreatures/{id}/edit(id=${creature.id})}">Изменить</a>
         <a class="btn btn-danger" href="#" th:data-delete-url="@{/bookcreatures/{id}/delete-ajax(id=${creature.id})}" th:data-id="${creature.id}" onclick="return confirmDelete(this, 'Существо')">Удалить</a>

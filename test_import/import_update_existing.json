@@ -1,0 +1,14 @@
+[
+  {
+    "name": "Посланник Ривенделла",
+    "age": 30, "attackLevel": 12, "coordinates": {"x": 2, "y": 3},
+    "creatureLocation": {"name": "Ривенделл", "population": 1200},
+    "ring": {"name": "Кольцо света", "power": 25}
+  },
+  {
+    "name": "Хранитель света",
+    "age": 40, "attackLevel": 15, "coordinates": {"x": 4, "y": 5},
+    "creatureLocation": {"name": "Ривенделл"},
+    "ring": {"name": "Кольцо света"}
+  }
+]

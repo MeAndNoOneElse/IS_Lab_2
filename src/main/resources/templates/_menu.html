@@ -4,6 +4,7 @@
 <!-- Фрагмент head: только содержимое, без тега <head> -->
 <th:block th:fragment="head">
     <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>Lab 1 — BookCreature IS</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%2F%3C/svg%3E"/>
     <style>
@@ -42,7 +43,9 @@
         .pagination a { padding: 0.35rem 0.7rem; background: #fff; border: 1px solid #ccc; border-radius: 4px; text-decoration: none; color: #34495e; }
         .pagination a.active { background: #34495e; color: #fff; border-color: #34495e; }
         .pagination a.disabled { color: #95a5a6; border-color: #bdc3c7; cursor: not-allowed; }
-        .actions { white-space: nowrap; }
+        .actions { white-space: normal; }
+        td.actions { min-width: 10rem; max-width: 16rem; }
+        .actions .btn { white-space: nowrap; }
         .ws-status { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #27ae60; margin-right: 6px; }
         .card { background: #fff; padding: 1.5rem; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 1rem; }
         .admin-badge { background: #e74c3c; color: #fff; padding: 0.15rem 0.5rem; border-radius: 3px; font-size: 0.8rem; margin-left: 0.5rem; }
@@ -65,6 +68,23 @@
         .btn-logout:active { outline: none !important; box-shadow: none !important; border: none !important; background: transparent !important; }
         .btn-logout::-moz-focus-inner { border: none !important; outline: none !important; }
         .logout-form { display: inline; background: transparent !important; padding: 0 !important; margin: 0 !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; }
+        /* Wide tables scroll locally; full names and every action remain available. */
+        .table-scroll { max-width: 100%; overflow-x: auto; }
+        .table-scroll:focus-visible { outline: 2px solid #2980b9; outline-offset: 2px; }
+        th, td { overflow-wrap: anywhere; }
+        td:not(.actions) { max-width: 20rem; }
+        .container, .card, form, .form-group { min-width: 0; overflow-wrap: anywhere; }
+        input, select, textarea { min-width: 0; max-width: 100%; }
+        nav { flex-wrap: wrap; gap: 0.5rem; }
+        nav ul, .user-block { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+        .user-block { flex-wrap: wrap; }
+        .pagination { flex-wrap: wrap; }
+        @media (max-width: 600px) {
+            nav { padding: 0 0.5rem; }
+            nav ul { gap: 0; }
+            nav a { padding: 0.6rem; }
+            form, .card { padding: 1rem; }
+        }
     </style>
     <script th:src="@{/static/js/stomp.min.js}"></script>
 </th:block>

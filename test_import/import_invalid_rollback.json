@@ -1,0 +1,22 @@
+[
+  {
+    "name": "Откатываемый посланник",
+    "age": 30, "attackLevel": 12, "coordinates": {"x": 2, "y": 3},
+    "creatureLocation": {"name": "Ривенделл", "population": 9999, "establishmentDate": null},
+    "ring": {"name": "Кольцо света", "power": null}
+  },
+  {
+    "name": "Откатываемый новый житель",
+    "age": 20, "attackLevel": 10, "coordinates": {"x": 4, "y": 5},
+    "creatureLocation": {
+      "name": "Откатываемый город", "area": 2, "population": 2,
+      "governor": "HUMAN", "capital": false, "populationDensity": 1
+    },
+    "ring": {"name": "Откатываемое кольцо"}
+  },
+  {
+    "name": "Ошибочная запись города",
+    "age": 20, "attackLevel": 10, "coordinates": {"x": 6, "y": 7},
+    "creatureLocation": {"name": "Неполный город для отката"}
+  }
+]

@@ -70,6 +70,11 @@ public class MagicCityRepository extends BaseRepository<MagicCity, Long> {
         return em.createQuery(cq).getSingleResult() > 0;
     }
 
+    public List<MagicCity> findByName(String name) {
+        return em.createQuery("SELECT c FROM MagicCity c WHERE c.name = :name", MagicCity.class)
+                .setParameter("name", name).getResultList();
+    }
+
     public List<MagicCity> findPaged(int page, int size,
                                      String sortColumn, String sortDir,
                                      String filterColumn, String filterValue) {

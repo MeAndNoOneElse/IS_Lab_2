@@ -1,0 +1,7 @@
+[
+  {
+    "name": "Устаревший формат",
+    "age": 20, "attackLevel": 10, "coordinates": {"x": 1, "y": 2},
+    "creatureLocationId": null, "ringId": 1
+  }
+]

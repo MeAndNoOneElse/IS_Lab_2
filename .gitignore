@@ -13,6 +13,7 @@ nul
 
 # Local secrets / environment (содержит реальный пароль БД — не коммитить)
 .env
+.docker-secrets/
 .tmp/
 build.gradle
 gradle.properties

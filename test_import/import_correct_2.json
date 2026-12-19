@@ -5,7 +5,8 @@
     "attackLevel": 45,
     "defenseLevel": 25.0,
     "creatureType": "ELF",
-    "coordinates": { "x": 15, "y": 30 }
+    "coordinates": { "x": 15, "y": 30 },
+    "ring": {"name": "Лесное кольцо", "power": 15}
   },
   {
     "name": "Горный хоббит",
@@ -13,7 +14,8 @@
     "attackLevel": 8,
     "defenseLevel": 12.5,
     "creatureType": "HOBBIT",
-    "coordinates": { "x": 8, "y": 12 }
+    "coordinates": { "x": 8, "y": 12 },
+    "ring": {"name": "Лесное кольцо"}
   },
   {
     "name": "Пещерный голлум",

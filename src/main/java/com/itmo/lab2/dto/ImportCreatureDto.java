@@ -1,11 +1,9 @@
 package com.itmo.lab2.dto;
 
 import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
-import java.time.LocalDate;
 
 /**
  * DTO для одного существа при импорте из JSON-файла.
@@ -20,15 +18,13 @@ public class ImportCreatureDto {
     @NotNull(message = "Координаты не могут быть null")
     private ImportCoordinatesDto coordinates;
 
-    private LocalDate creationDate;
-
     @NotNull(message = "Возраст не может быть null")
     @Min(value = 1, message = "Возраст должен быть больше 0")
     private Integer age;
 
     private String creatureType; // HOBBIT, ELF, HUMAN, GOLLUM
 
-    private Long creatureLocationId; // ссылка на существующий MagicCity
+    private ImportMagicCityDto creatureLocation;
 
     @NotNull(message = "Уровень атаки не может быть null")
     @Min(value = 1, message = "Уровень атаки должен быть больше 0")
@@ -37,7 +33,7 @@ public class ImportCreatureDto {
     @DecimalMin(value = "0.0", inclusive = false, message = "Уровень защиты должен быть больше 0")
     private Float defenseLevel;
 
-    private Long ringId; // ссылка на существующее Ring
+    private ImportRingDto ring;
 
     public ImportCreatureDto() {
     }
@@ -58,14 +54,6 @@ public class ImportCreatureDto {
         this.coordinates = coordinates;
     }
 
-    public LocalDate getCreationDate() {
-        return creationDate;
-    }
-
-    public void setCreationDate(LocalDate creationDate) {
-        this.creationDate = creationDate;
-    }
-
     public Integer getAge() {
         return age;
     }
@@ -82,12 +70,12 @@ public class ImportCreatureDto {
         this.creatureType = creatureType;
     }
 
-    public Long getCreatureLocationId() {
-        return creatureLocationId;
+    public ImportMagicCityDto getCreatureLocation() {
+        return creatureLocation;
     }
 
-    public void setCreatureLocationId(Long creatureLocationId) {
-        this.creatureLocationId = creatureLocationId;
+    public void setCreatureLocation(ImportMagicCityDto creatureLocation) {
+        this.creatureLocation = creatureLocation;
     }
 
     public Integer getAttackLevel() {
@@ -106,11 +94,11 @@ public class ImportCreatureDto {
         this.defenseLevel = defenseLevel;
     }
 
-    public Long getRingId() {
-        return ringId;
+    public ImportRingDto getRing() {
+        return ring;
     }
 
-    public void setRingId(Long ringId) {
-        this.ringId = ringId;
+    public void setRing(ImportRingDto ring) {
+        this.ring = ring;
     }
 }

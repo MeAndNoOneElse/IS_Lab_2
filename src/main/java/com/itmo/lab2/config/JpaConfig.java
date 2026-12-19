@@ -41,6 +41,9 @@ public class JpaConfig {
     @Value("${spring.datasource.password}")
     private String password;
 
+    @Value("${app.jpa.logging-level:FINE}")
+    private String loggingLevel;
+
     /**
      * Создаёт DataSource — объект, через который приложение получает соединения с PostgreSQL.
      * Используется простой {@link DriverManagerDataSource} (не пул connection)
@@ -79,7 +82,7 @@ public class JpaConfig {
         Map<String, Object> props = new HashMap<>();
         props.put("eclipselink.target-database", "org.eclipse.persistence.platform.database.PostgreSQLPlatform");
         props.put("eclipselink.ddl-generation", "none");
-        props.put("eclipselink.logging.level", "FINE");
+        props.put("eclipselink.logging.level", loggingLevel);
         props.put("eclipselink.cache.shared.default", "false");
         emf.setJpaPropertyMap(props);
 

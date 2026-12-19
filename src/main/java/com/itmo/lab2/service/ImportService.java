@@ -1,8 +1,12 @@
 package com.itmo.lab2.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.MapperFeature;
+import com.fasterxml.jackson.core.JsonParser;
 import com.itmo.lab2.dto.ImportCreatureDto;
-import com.itmo.lab2.dto.ImportCoordinatesDto;
+import com.itmo.lab2.dto.ImportMagicCityDto;
+import com.itmo.lab2.dto.ImportRingDto;
 import com.itmo.lab2.entity.BookCreature;
 import com.itmo.lab2.entity.Coordinates;
 import com.itmo.lab2.entity.ImportHistory;
@@ -18,7 +22,7 @@ import com.itmo.lab2.repository.RingRepository;
 import com.itmo.lab2.repository.UserRepository;
 import com.itmo.lab2.exception.ConcurrencyFailures;
 import com.itmo.lab2.exception.ConflictException;
-import com.itmo.lab2.exception.EntityNotFoundException;
+import com.itmo.lab2.exception.ValidationException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -27,11 +31,14 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
-import java.util.stream.Collectors;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Сервис импорта существ из JSON-файла.
@@ -100,9 +107,15 @@ public class ImportService {
         try {
             return template.execute(status -> {
                 List<ImportCreatureDto> dtos;
-                try {
-                    dtos = objectMapper.readValue(file.getInputStream(),
-                            objectMapper.getTypeFactory().constructCollectionType(List.class, ImportCreatureDto.class));
+                try (InputStream input = file.getInputStream()) {
+                    dtos = objectMapper.copy().disable(MapperFeature.ALLOW_COERCION_OF_SCALARS).readerFor(
+                            objectMapper.getTypeFactory().constructCollectionType(List.class, ImportCreatureDto.class))
+                            .with(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+                            .with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+                            .with(DeserializationFeature.FAIL_ON_NUMBERS_FOR_ENUMS)
+                            .with(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
+                            .without(DeserializationFeature.ACCEPT_FLOAT_AS_INT)
+                            .readValue(input);
                 } catch (IOException e) {
                     saveHistory(user, ImportHistory.Status.FAILED, filename, 0, "Ошибка чтения файла: " + e.getMessage());
                     return new ImportResult(false, 0, "Ошибка чтения файла: " + e.getMessage());
@@ -116,8 +129,10 @@ public class ImportService {
                 }
 
                 int imported = 0;
+                Map<String, MagicCity> cities = new HashMap<>();
+                Map<String, Ring> rings = new HashMap<>();
                 for (ImportCreatureDto dto : dtos) {
-                    createCreatureFromDto(dto);
+                    createCreatureFromDto(dto, cities, rings);
                     imported++;
                 }
                 saveHistory(user, ImportHistory.Status.SUCCESS, filename, imported, null);
@@ -140,11 +155,15 @@ public class ImportService {
                         + "(ошибка сериализации), дублирующиеся существа не созданы. "
                         + "Обновите страницу и повторите при необходимости.");
             }
+            if (e instanceof ValidationException) {
+                return new ImportResult(false, 0, "Ошибка импорта: " + e.getMessage());
+            }
             throw e;
         }
     }
 
-    private void createCreatureFromDto(ImportCreatureDto dto) {
+    private void createCreatureFromDto(ImportCreatureDto dto, Map<String, MagicCity> cities,
+                                       Map<String, Ring> rings) {
         // Координаты (обязательные, вложенные)
         Coordinates coords = new Coordinates();
         coords.setX(dto.getCoordinates().getX());
@@ -154,7 +173,7 @@ public class ImportService {
         BookCreature creature = new BookCreature();
         creature.setName(dto.getName());
         creature.setCoordinates(coords);
-        creature.setCreationDate(dto.getCreationDate() != null ? dto.getCreationDate() : LocalDate.now());
+        creature.setCreationDate(LocalDate.now());
         creature.setAge(dto.getAge());
         creature.setAttackLevel(dto.getAttackLevel());
         creature.setDefenseLevel(dto.getDefenseLevel());
@@ -163,54 +182,32 @@ public class ImportService {
             creature.setCreatureType(BookCreatureType.valueOf(dto.getCreatureType()));
         }
 
-        if (dto.getCreatureLocationId() != null) {
-            MagicCity city = magicCityRepository.findById(dto.getCreatureLocationId());
-            if (city == null) {
-                throw new EntityNotFoundException("Город с id=" + dto.getCreatureLocationId() + " не найден");
-            }
-            creature.setCreatureLocation(city);
-        }
-
-        if (dto.getRingId() != null) {
-            Ring ring = ringRepository.findById(dto.getRingId());
-            if (ring == null) {
-                throw new EntityNotFoundException("Кольцо с id=" + dto.getRingId() + " не найдено");
-            }
-            creature.setRing(ring);
-        }
+        creature.setCreatureLocation(resolveCity(dto.getCreatureLocation(), cities));
+        creature.setRing(resolveRing(dto.getRing(), rings));
 
         creatureRepository.save(creature);
     }
 
     private List<String> validateDtos(List<ImportCreatureDto> dtos) {
         List<String> errors = new ArrayList<>();
+        if (dtos == null || dtos.isEmpty()) {
+            errors.add("файл должен содержать непустой массив существ");
+            return errors;
+        }
+        Set<String> names = new HashSet<>();
         for (int i = 0; i < dtos.size(); i++) {
             ImportCreatureDto dto = dtos.get(i);
             String prefix = "Запись #" + (i + 1) + ": ";
+            if (dto == null) {
+                errors.add(prefix + "существо не может быть null");
+                continue;
+            }
 
-            if (dto.getName() == null || dto.getName().trim().isEmpty()) {
-                errors.add(prefix + "имя не может быть пустым");
+            if (dto.getName() == null || dto.getName().isBlank() || dto.getName().length() > 255) {
+                errors.add(prefix + "имя должно содержать от 1 до 255 символов и не состоять из пробелов");
             } else {
-                // Программное ограничение: существо с такими же всеми полями не должно существовать
-                BookCreatureType type = null;
-                if (dto.getCreatureType() != null) {
-                    try {
-                        type = BookCreatureType.valueOf(dto.getCreatureType());
-                    } catch (IllegalArgumentException e) {
-                        // Ошибка неверного типа уже добавлена ниже
-                    }
-                }
-                if (creatureRepository.existsDuplicate(
-                        dto.getName(),
-                        dto.getCoordinates() != null ? dto.getCoordinates().getX() : null,
-                        dto.getCoordinates() != null ? dto.getCoordinates().getY() : null,
-                        dto.getAge(),
-                        type,
-                        dto.getCreatureLocationId(),
-                        dto.getAttackLevel(),
-                        dto.getDefenseLevel(),
-                        dto.getRingId())) {
-                    errors.add(prefix + "существо с такими же всеми полями уже существует");
+                if (!names.add(dto.getName()) || creatureRepository.existsByName(dto.getName())) {
+                    errors.add(prefix + "существо с таким именем уже существует");
                 }
             }
             if (dto.getAge() == null || dto.getAge() <= 0) {
@@ -236,22 +233,75 @@ public class ImportService {
                     errors.add(prefix + "недопустимый тип существа: " + dto.getCreatureType());
                 }
             }
-            // Проверка существования связанных объектов (город и кольцо)
-            if (dto.getCreatureLocationId() != null) {
-                if (magicCityRepository.findById(dto.getCreatureLocationId()) == null) {
-                    errors.add(prefix + "город с id=" + dto.getCreatureLocationId() + " не найден");
-                }
-            }
-            if (dto.getRingId() != null) {
-                if (ringRepository.findById(dto.getRingId()) == null) {
-                    errors.add(prefix + "кольцо с id=" + dto.getRingId() + " не найдено");
-                }
-            }
-            if (dto.getDefenseLevel() != null && dto.getDefenseLevel() <= 0) {
+            if (dto.getDefenseLevel() != null
+                    && (!Float.isFinite(dto.getDefenseLevel()) || dto.getDefenseLevel() <= 0)) {
                 errors.add(prefix + "уровень защиты должен быть больше 0");
             }
         }
         return errors;
+    }
+
+    private Ring resolveRing(ImportRingDto dto, Map<String, Ring> rings) {
+        if (dto == null) return null;
+        requireName(dto.getName(), "кольца");
+        Ring ring = rings.get(dto.getName());
+        if (ring == null) {
+            List<Ring> matches = ringRepository.findByName(dto.getName());
+            if (matches.size() > 1) {
+                throw new ValidationException("Неоднозначное имя кольца: " + dto.getName());
+            }
+            ring = matches.isEmpty() ? new Ring() : matches.get(0);
+            ring.setName(dto.getName());
+        }
+        if (dto.hasPower()) ring.setPower(dto.getPower());
+        if (ring.getPower() != null && ring.getPower() <= 0) {
+            throw new ValidationException("Сила кольца должна быть больше 0");
+        }
+        ring = ringRepository.save(ring);
+        rings.put(dto.getName(), ring);
+        return ring;
+    }
+
+    private MagicCity resolveCity(ImportMagicCityDto dto, Map<String, MagicCity> cities) {
+        if (dto == null) return null;
+        requireName(dto.getName(), "города");
+        if (!dto.getName().matches("^[A-Za-zА-Яа-яЁё\\s\\-]+$")) {
+            throw new ValidationException("Название города может содержать только буквы, пробелы и дефисы");
+        }
+        MagicCity city = cities.get(dto.getName());
+        if (city == null) {
+            List<MagicCity> matches = magicCityRepository.findByName(dto.getName());
+            if (matches.size() > 1) {
+                throw new ValidationException("Неоднозначное имя города: " + dto.getName());
+            }
+            city = matches.isEmpty() ? new MagicCity() : matches.get(0);
+            city.setName(dto.getName());
+        }
+        if (dto.has("area")) city.setArea(dto.getArea());
+        if (dto.has("population")) city.setPopulation(dto.getPopulation());
+        if (dto.has("governor")) city.setGovernor(dto.getGovernor());
+        if (dto.has("capital")) city.setCapital(dto.getCapital());
+        if (dto.has("populationDensity")) city.setPopulationDensity(dto.getPopulationDensity());
+        if (dto.has("establishmentDate")) {
+            city.setEstablishmentDate(dto.getEstablishmentDate() == null ? null
+                    : java.sql.Date.valueOf(dto.getEstablishmentDate()));
+        }
+        if (city.getArea() == null || !Float.isFinite(city.getArea()) || city.getArea() <= 0
+                || city.getPopulation() == null || city.getPopulation() <= 0
+                || city.getPopulationDensity() == null || !Double.isFinite(city.getPopulationDensity())
+                || city.getPopulationDensity() <= 0 || city.getGovernor() == null || city.getCapital() == null) {
+            throw new ValidationException("Город '" + dto.getName() + "': обязательны area > 0, population > 0, "
+                    + "populationDensity > 0, governor и capital (null недопустим)");
+        }
+        city = magicCityRepository.save(city);
+        cities.put(dto.getName(), city);
+        return city;
+    }
+
+    private void requireName(String name, String object) {
+        if (name == null || name.isBlank() || name.length() > 255) {
+            throw new ValidationException("Имя " + object + " должно содержать от 1 до 255 символов и не состоять из пробелов");
+        }
     }
 
     private void saveHistory(User user, ImportHistory.Status status, String filename, Integer count, String errorMessage) {

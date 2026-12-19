@@ -1,18 +1,7 @@
 [
   {
-    "name": "Существо с несуществующим городом",
-    "coordinates": {"x": 10, "y": 20},
-    "age": 25,
-    "attackLevel": 50,
-    "creatureType": "HUMAN",
-    "creatureLocationId": 99999
-  },
-  {
-    "name": "Существо с несуществующим кольцом",
-    "coordinates": {"x": 10, "y": 20},
-    "age": 25,
-    "attackLevel": 50,
-    "creatureType": "ELF",
-    "ringId": 88888
+    "name": "Неизвестный город без обязательных полей",
+    "age": 20, "attackLevel": 10, "coordinates": {"x": 1, "y": 2},
+    "creatureLocation": {"name": "Неизвестный неполный город"}
   }
 ]

@@ -27,6 +27,7 @@
         <a th:href="@{/rings}" class="btn">Сброс</a>
     </form>
 
+    <div class="table-scroll" role="region" aria-label="Кольца — таблица с горизонтальной прокруткой" tabindex="0">
     <table id="rings-table">
         <thead>
         <tr>
@@ -48,6 +49,7 @@
         </tr>
         </tbody>
     </table>
+    </div>
 
     <div class="pagination">
         <a th:if="${hasPrev}" th:href="@{/rings(page=${currentPage-1},size=${size},sort=${sort},dir=${dir},filterColumn=${filterColumn},filterValue=${filterValue})}" class="btn">← Назад</a>

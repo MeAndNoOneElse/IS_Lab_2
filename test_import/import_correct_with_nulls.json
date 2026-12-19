@@ -5,7 +5,13 @@
     "attackLevel": 5,
     "defenseLevel": 8.0,
     "creatureType": "HOBBIT",
-    "coordinates": { "x": 1, "y": 200 }
+    "coordinates": { "x": 1, "y": 200 },
+    "ring": {"name": "Водяное кольцо", "power": 8},
+    "creatureLocation": {
+      "name": "Водяной город", "area": 10, "population": 20,
+      "governor": "HOBBIT", "capital": false, "populationDensity": 2,
+      "establishmentDate": "2000-01-01"
+    }
   },
   {
     "name": "Неизвестный странник",
@@ -13,6 +19,8 @@
     "attackLevel": 25,
     "defenseLevel": null,
     "creatureType": null,
-    "coordinates": { "x": 100, "y": 100 }
+    "coordinates": { "x": 100, "y": 100 },
+    "ring": {"name": "Водяное кольцо", "power": null},
+    "creatureLocation": {"name": "Водяной город", "establishmentDate": null}
   }
 ]

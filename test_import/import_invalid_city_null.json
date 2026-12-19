@@ -1,0 +1,7 @@
+[
+  {
+    "name": "Ошибка обязательного поля",
+    "age": 20, "attackLevel": 10, "coordinates": {"x": 1, "y": 2},
+    "creatureLocation": {"name": "Ривенделл", "capital": null}
+  }
+]
